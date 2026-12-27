@@ -14,7 +14,8 @@ export function sameOrigin(req: Request): boolean {
   const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? new URL(req.url).host;
   try { return new URL(origin).host === host; } catch { return false; }
 }
-const MAX_BODY = 40_000;
+/** Room for a very long survival ledger; an ordinary run is a few kilobytes. */
+const MAX_BODY = 400_000;
 export async function readJson(req: Request): Promise<unknown | undefined> {
   if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY || !(req.headers.get('content-type') ?? '').includes('application/json')) return undefined;
   try { const t = await req.text(); return t.length > MAX_BODY ? undefined : (JSON.parse(t) as unknown); } catch { return undefined; }

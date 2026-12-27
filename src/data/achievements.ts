@@ -3,7 +3,8 @@ import type { World } from '../game/World';
 import type { Profile } from '../storage/PlayerProfile';
 
 export interface Achievement { id: string; n: [string, string]; d: [string, string]; icon: string; test: (w: World, p: Profile) => boolean }
-const clean = (w: World) => w.over === 'duty';
+/** a full timed duty, or two minutes of survival */
+const clean = (w: World) => w.over === 'duty' || (!!w.sv && !!w.over && w.tick >= 120 * 60);
 export const ACHIEVEMENTS: Achievement[] = [
   { id: 'firstCase', icon: 'stamp', n: ['প্রথম মামলা', 'First case'], d: ['একটা সঠিক মামলা দেন', 'Issue one correct case'], test: (w) => w.stats.legit > 0 },
   { id: 'firstChase', icon: 'bike', n: ['প্রথম ধাওয়া', 'First chase'], d: ['একটা পালানো গাড়ি ধরেন', 'Catch one runaway'], test: (w) => w.engine.chasesWon > 0 },
@@ -16,6 +17,10 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'nightOwl', icon: 'moon', n: ['রাতজাগা', 'Night owl'], d: ['একটা রাতের শিফট শেষ করেন', 'Complete a night shift'], test: (w) => clean(w) && w.shift === 'night' },
   { id: 'allMaps', icon: 'map', n: ['ঢাকা ঘোরা শেষ', 'Seen all of Dhaka'], d: ['১২টা ম্যাপেই ডিউটি শেষ করেন', 'Finish a duty on all 12 maps'], test: (_w, p) => p.maps.length >= 12 },
   { id: 'million', icon: 'money', n: ['মিলিয়ন মামা', 'Million mama'], d: ['এক ডিউটিতে ৳১০,০০,০০০', '৳10,00,000 in one duty'], test: (w) => clean(w) && w.engine.score >= 1_000_000 },
+  { id: 'thiefCatcher', icon: 'lock', n: ['চোর ধরা মামা', 'Thief catcher'], d: ['এক রানে ৫ চোর গ্রেফতার', 'Arrest 5 criminals in one run'], test: (w) => !!w.sv && w.sv.engine.arrests >= 5 },
+  { id: 'survivor', icon: 'clock', n: ['পাঁচ মিনিটের বাঘ', 'Five-minute tiger'], d: ['টিকে থাকেন ৫ মিনিট', 'Survive five minutes'], test: (w) => !!w.sv && !!w.over && w.tick >= 300 * 60 },
+  { id: 'napper', icon: 'moon', n: ['ঘুমের অভিনেতা', 'Method sleeper'], d: ['ভিআইপি দেখে ঘুমের ভান করেন', 'Pretend to sleep for a VIP'], test: (w) => !!w.sv && w.sv.stats.sleeps > 0 },
+  { id: 'slippery', icon: 'run', n: ['পিছলা মামা', 'Slippery mama'], d: ['রাগী জনতাকে ফাঁকি দেন', 'Shake off an angry crowd'], test: (w) => !!w.sv && w.sv.stats.crowdEscapes > 0 },
 ];
 
 export type Slot = 'bike' | 'cap' | 'glasses' | 'coat' | 'whistle' | 'cup' | 'book' | 'cheer' | 'badge';

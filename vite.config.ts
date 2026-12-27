@@ -7,7 +7,7 @@ import { defineConfig, type Plugin } from 'vite';
 const devApi = (): Plugin => ({
   name: 'dev-api', configureServer(s) {
     s.middlewares.use(async (req, res, next) => {
-      const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`), route = { '/api/leaderboard': 'leaderboard', '/api/score': 'score', '/api/me': 'me', '/api/session/start': 'session/start' }[url.pathname];
+      const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`), route = { '/api/leaderboard': 'leaderboard', '/api/score': 'score', '/api/me': 'me', '/api/challenge': 'challenge', '/api/session/start': 'session/start' }[url.pathname];
       if (!route) return next();
       try {
         const chunks: Buffer[] = []; for await (const c of req) chunks.push(c as Buffer);
@@ -21,8 +21,9 @@ const devApi = (): Plugin => ({
 /** Writes the service worker with the exact file list of this build, so every deployment gets its own cache. */
 let outDir = 'dist';
 const pwa = (): Plugin => ({
+  // recordings are fetched when first spoken and kept in their own cache, so installing the game stays light
   name: 'pwa', apply: 'build', configResolved(c) { outDir = c.build.outDir; }, closeBundle() {
-    const root = join(process.cwd(), outDir), files: string[] = [], walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f !== 'sw.js' && !f.endsWith('.map')) files.push(`/${relative(root, p).replaceAll('\\', '/')}`); } }; walk(root);
+    const root = join(process.cwd(), outDir), files: string[] = [], walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f !== 'sw.js' && !f.endsWith('.map') && !f.endsWith('.mp3')) files.push(`/${relative(root, p).replaceAll('\\', '/')}`); } }; walk(root);
     const hash = createHash('sha256'); for (const f of files.sort()) hash.update(f).update(readFileSync(join(root, f)));
     writeFileSync(join(root, 'sw.js'), readFileSync('src/sw.js', 'utf8').replace('__VERSION__', hash.digest('hex').slice(0, 12)).replace('__FILES__', JSON.stringify(files.filter((f) => f !== '/index.html'))));
   },

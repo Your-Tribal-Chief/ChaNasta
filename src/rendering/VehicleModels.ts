@@ -256,7 +256,12 @@ const B: Record<VType, (g: Geo) => void> = {
   boss6: (g) => { micro(g); g.box(1.5, 0.4, 0.05, 0, 0.62, 2.46, { c: 0x0c0d10 }); g.box(1.5, 0.4, 0.05, 0, 0.7, -2.45, { c: 0x0c0d10 }); for (const k of [1, -1]) { g.box(0.04, 0.55, 3.2, k * 0.9, 1.5, -0.4, { c: 0x07080a }); g.box(0.03, 0.5, 0.5, k * 0.94, 0.8, -1.9, { c: 0x6a1a6a, rx: 0.78 }); } g.box(1.2, 0.18, 0.5, 0, 2.08, 0.6, { c: 0x111 }); g.cyl(0.02, 1.4, 0.7, 2.6, -1.8, { c: CHROME, rx: -0.3 }); },
   boss7: (g) => { car(g, { l: 4.5, w: 1.85, low: 0.3, belt: 0.95, roof: 1.46, cab: [1.0, 0.35, -0.9, -1.55], r: 0.36 }); driverIn(g, -0.36, 1.0, 0.95, 0.35, 1.46, 0.78, 0.1, 0.86); let n = 0; for (const [x, y, z, ry, rx] of [[0, 1.0, 1.55, 0, -1.4], [0.45, 1.0, 1.75, 0.4, -1.4], [-0.5, 1.0, 1.4, -0.3, -1.4], [0.3, 1.5, -0.2, 0.2, -1.57], [-0.35, 1.5, -0.5, -0.5, -1.57], [0.1, 1.0, -1.85, 0.4, -1.57], [-0.5, 1.0, -1.95, 0, -1.57], [0.94, 0.7, 0.6, 1.57, 0], [0.94, 0.62, -0.5, 1.57, 0], [0.94, 0.75, -1.2, 1.57, 0], [-0.94, 0.7, 0.3, -1.57, 0], [-0.94, 0.62, -0.8, -1.57, 0], [-0.94, 0.72, 1.2, -1.57, 0]] as const) { g.quad(0.62, 0.32, x, y + 0.02 + n * 0.002, z, { ry, rx, cell: CELL.misc + 14 }); n++; } g.quad(1.5, 0.375, 0, 1.72, -0.25, { cell: CELL.misc + 14, em: EM.sign }); g.quad(1.5, 0.375, 0, 1.72, -0.26, { ry: Math.PI, cell: CELL.misc + 14, em: EM.sign }); },
 };
-export function vehicleGeometry(t: VType): THREE.BufferGeometry { const g = new Geo(); B[t](g); return g.build(); }
+export function vehicleGeometry(t: VType): THREE.BufferGeometry {
+  const g = new Geo(); B[t](g);
+  // an important-looking flag and roof beacon, worn by motorcades and by people pretending to be one
+  if (t === 'micro' || t === 'sedan') { const o = { part: PART.flag }, z = t === 'micro' ? 2 : 1.95, y = t === 'micro' ? 1.0 : 0.95, top = t === 'micro' ? 1.98 : 1.5; for (const k of [1, -1]) { g.cyl(0.013, 0.42, k * 0.8, y + 0.2, z, { c: 0xe8eef2, ...o }, 5); g.box(0.02, 0.16, 0.26, k * 0.8, y + 0.33, z - 0.14, { c: k > 0 ? 0x0f7a4a : 0xffd23f, ...o }); } g.box(0.34, 0.09, 0.14, 0, top, 0, { c: 0x2a62ff, em: EM.blue, ...o }); g.box(0.34, 0.09, 0.14, 0, top, -0.16, { c: 0xff2a3a, em: EM.red, ...o }); }
+  return g.build();
+}
 
 /** Paint options per type (instance colour) */
 export const PAINT: Partial<Record<VType, number[]>> = {

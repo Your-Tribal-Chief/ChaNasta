@@ -1,6 +1,6 @@
-export const ACTIONS = ['forward', 'back', 'left', 'right', 'stop', 'interact', 'case', 'fake', 'whistle', 'bike', 'run', 'siren', 'camera', 'tea', 'release', 'pause'] as const;
+export const ACTIONS = ['forward', 'back', 'left', 'right', 'stop', 'interact', 'case', 'fake', 'whistle', 'bike', 'run', 'siren', 'camera', 'tea', 'release', 'baton', 'lookback', 'recenter', 'pause'] as const;
 export type Action = (typeof ACTIONS)[number];
-export const DEFAULT_KEYS: Record<Action, string> = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', stop: 'Space', interact: 'KeyE', case: 'KeyF', fake: 'KeyG', whistle: 'KeyQ', bike: 'KeyR', run: 'ShiftLeft', siren: 'KeyH', camera: 'KeyC', tea: 'KeyT', release: 'KeyX', pause: 'Escape' };
+export const DEFAULT_KEYS: Record<Action, string> = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', stop: 'Space', interact: 'KeyE', case: 'KeyF', fake: 'KeyG', whistle: 'KeyQ', bike: 'KeyR', run: 'ShiftLeft', siren: 'KeyH', camera: 'KeyC', tea: 'KeyT', release: 'KeyX', baton: 'KeyB', lookback: 'KeyV', recenter: 'KeyZ', pause: 'Escape' };
 const ALIAS: Record<string, Action> = { ArrowUp: 'forward', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right', ShiftRight: 'run' };
 export const keyLabel = (c: string) => c.replace(/^Key|^Digit/, '').replace('ShiftLeft', 'Shift').replace('Space', 'Space').replace('Escape', 'Esc').replace('Arrow', '');
 

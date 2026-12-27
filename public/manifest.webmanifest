@@ -1,5 +1,5 @@
 {
-  "id": "/", "name": "চা-নাস্তা", "short_name": "ChaNasta", "description": "মামলা যত, চা-নাস্তা তত! ঢাকার রাস্তায় ৮ মিনিটের ট্রাফিক ডিউটি।",
+  "id": "/", "name": "চা-নাস্তা", "short_name": "ChaNasta", "description": "কামাই করেন, ধরা খাইয়েন না! ঢাকার রাস্তায় ট্রাফিক মামার টিকে থাকার ৩ডি খেলা।",
   "lang": "bn", "dir": "ltr", "start_url": "/", "scope": "/", "display": "standalone", "display_override": ["fullscreen", "standalone"], "orientation": "any",
   "background_color": "#10213a", "theme_color": "#10213a", "categories": ["games", "entertainment"],
   "icons": [

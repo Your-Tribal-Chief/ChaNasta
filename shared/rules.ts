@@ -4,6 +4,8 @@
  * always agree. Bump RULES_VERSION whenever a change here alters scoring.
  */
 export const RULES_VERSION = 1;
+/** Rules of the survival season. Legacy timed modes keep version 1 and their own boards for ever. */
+export const SURVIVAL_VERSION = 2;
 
 /** Fixed simulation rate. Integer ticks make "exactly 480 seconds" exact. */
 export const TICK_RATE = 60;
@@ -16,8 +18,13 @@ export type Shift = (typeof SHIFTS)[number];
 /** In-game minute-of-day at which each shift starts. 1 real second = 1 in-game minute. */
 export const SHIFT_START_MIN: Record<Shift, number> = { day: 10 * 60, night: 22 * 60 };
 
-export const MODES = ['classic', 'endless', 'highway', 'daily', 'vip', 'eid'] as const;
+export const MODES = ['survival', 'highway', 'daily', 'vip', 'eid', 'classic', 'endless'] as const;
+/** Modes that still run the original eight-minute duty with the original rules. */
+export const LEGACY_MODES = ['classic', 'endless'] as const;
 export type Mode = (typeof MODES)[number];
+export const isSurvival = (m: Mode) => !(LEGACY_MODES as readonly string[]).includes(m);
+/** Which rule book a mode is played and ranked under today. */
+export const rulesOf = (m: Mode) => (isSurvival(m) ? SURVIVAL_VERSION : RULES_VERSION);
 
 export const MAP_IDS = [
   'mirpur10', 'technical', 'farmgate', 'gulistan', 'hatirjheel', 'dhanmondi27',
@@ -77,10 +84,13 @@ export const CHASE_GRACE_TICKS = sec(40);
 /** Hard ceiling for streak x power-up, so multipliers can never stack without limit. */
 export const MAX_COMBINED_MULT = 15;
 
-export const POWERS = ['rong', 'dudh', 'biscuit', 'singara', 'biryani', 'lebu', 'porota', 'malai'] as const;
+/** The first eight are the original menu; the rest exist only in survival. Order is the wire format. */
+export const POWERS = ['rong', 'dudh', 'biscuit', 'singara', 'biryani', 'lebu', 'porota', 'malai', 'ada', 'chini', 'tong', 'somucha', 'freebis'] as const;
+export const LEGACY_POWERS = 8;
 export type Power = (typeof POWERS)[number];
 export const POWER_TICKS: Record<Power, number> = {
   rong: sec(10), dudh: sec(15), biscuit: 0, singara: sec(12), biryani: sec(10), lebu: sec(15), porota: 0, malai: sec(20),
+  ada: sec(12), chini: sec(15), tong: sec(18), somucha: sec(10), freebis: 0,
 };
 export const TEA_FULL = 100;
 export const TEA_GAIN = { case: 12, extraCharge: 4, chase: 18, doc: 8, release: 5 } as const;

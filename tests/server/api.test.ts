@@ -62,7 +62,7 @@ describe('score integrity', () => {
   it('sessions expire', async () => { const a = new Player('A'), s = await a.start(); expect((await a.score(s.runId, led(5), T0 + 51 * 60_000)).error).toBe('expired'); });
   it('blocks cross-site posts, oversized bodies and floods', async () => {
     const a = new Player('A'), body = { name: 'A', mode: 'classic', map: 'gulistan', shift: 'day' }; expect((await startSession(a.req('/api/session/start', body, { origin: 'https://evil.test' }), redis, T0)).status).toBe(403); expect((await startSession(a.req('/api/session/start', body, { 'sec-fetch-site': 'cross-site' }), redis, T0)).status).toBe(403); expect((await startSession(a.req('/api/session/start', { ...body, name: 'x'.repeat(50_000) }), redis, T0)).status).toBe(400);
-    let last = 0; for (let i = 0; i < 27; i++) last = (await a.start(T0)).status; expect(last).toBe(429);
+    let last = 0; for (let i = 0; i < 72; i++) last = (await a.start(T0)).status; expect(last).toBe(429);
   });
 });
 describe('identity and names', () => {
@@ -73,6 +73,6 @@ describe('identity and names', () => {
 describe('failure behaviour and cost', () => {
   it('answers honestly when no database is configured', async () => { const a = new Player('A'); expect(await a.start(T0, 'classic', null)).toMatchObject({ status: 503, error: 'unconfigured' }); const r = await leaderboard(new Request(`${BASE}/api/leaderboard`), null); expect(r.status).toBe(503); expect(r.headers.get('cache-control')).toBe('private, no-store'); });
   it('survives an outage or exhausted quota, and a later retry succeeds', async () => { const a = new Player('A'), s = await a.start(); srv.state.down = true; const err = console.error; console.error = () => {}; expect((await a.score(s.runId, led(5), T0 + RUN)).error).toBe('unavailable'); expect((await board()).status).toBe(503); console.error = err; srv.state.down = false; expect((await a.score(s.runId, led(5), T0 + RUN + 60_000)).status).toBe(200); });
-  it('a whole ranked duty costs 8 commands; a board view costs 1', async () => { const a = new Player('A'); srv.state.commands = 0; await a.play(5); expect(srv.state.commands).toBe(8); srv.state.commands = 0; await board(); expect(srv.state.commands).toBe(1); });
+  it('a whole ranked duty costs 3 commands; a board view costs 1', async () => { const a = new Player('A'); srv.state.commands = 0; await a.play(5); expect(srv.state.commands).toBe(3); srv.state.commands = 0; await board(); expect(srv.state.commands).toBe(1); });
   it('finds credentials under every Marketplace naming', () => { const w = { url: 'u', token: 't' }; expect(redisCredentials({ KV_REST_API_URL: 'u', KV_REST_API_TOKEN: 't' })).toEqual(w); expect(redisCredentials({ UPSTASH_REDIS_REST_URL: 'u', UPSTASH_REDIS_REST_TOKEN: 't' })).toEqual(w); expect(redisCredentials({ CHA_KV_REST_API_URL: 'u', CHA_KV_REST_API_TOKEN: 't' })).toEqual(w); expect(redisCredentials({ KV_REST_API_URL: 'u' })).toBeNull(); });
 });

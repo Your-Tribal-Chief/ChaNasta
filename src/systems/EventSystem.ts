@@ -30,7 +30,7 @@ export class EventSystem {
     if (id === 'school') return h >= 11 && h < 17;
     if (id === 'rush') return h >= 15 && h < 23;
     if (id === 'loadshed' || id === 'live') return true;
-    if (id === 'ambulance') return !w.missions.active && w.tick / 60 < 440;
+    if (id === 'ambulance') return !w.missions.active && (!!w.sv || w.tick / 60 < 440);
     if (id === 'eid') return w.mode !== 'eid';
     return true;
   }
@@ -42,6 +42,7 @@ export class EventSystem {
       r.t -= dt; r.tick?.(dt);
       if (r.t <= 0) { this.active.splice(i, 1); r.end(); w.emit('event', { id: r.id, on: false }); }
     }
+    if (w.sv) return; // survival has its own scheduler
     if (t > this.ambulanceDue && !this.history.includes('ambulance') && this.allowed('ambulance')) { this.start('ambulance'); return; }
     if ((this.next -= dt) > 0 || this.active.length >= 2) return;
     this.next = w.rng.range(20, 34);
@@ -109,7 +110,7 @@ export class EventSystem {
         const herd: Obstacle[] = [0, 1, 2].map((i) => ({ x: 0, z: 0, r: i ? 0.45 : 0.8, k: i ? 'goat' : 'cow', h: 0, v: i }));
         let lat = half, spd = 0.75;
         const put = () => herd.forEach((c, i) => { r.path.at(s + i * 2.1 - 2, q); const l = lat + (i % 2) * 1.1; c.x = q[0] + Math.cos(q[2]) * l; c.z = q[1] - Math.sin(q[2]) * l; c.h = wrap(q[2] - Math.PI / 2); });
-        put(); w.obstacles.push(...herd); w.herd = { shoo: () => { if (spd < 2) { spd = 3.2; w.addRep(2); w.emit('toast', { key: 'shooed', tone: 'good' }); } }, x: () => herd[0].x, z: () => herd[0].z };
+        put(); w.obstacles.push(...herd); w.herd = { shoo: () => { if (spd < 2) { spd = 3.2; w.addRep(2); w.emit('toast', { key: 'shooed', tone: 'good' }); w.sv?.chaos.shooed(); } }, x: () => herd[0].x, z: () => herd[0].z };
         const run: Run = { id, t: dur, end: () => { w.clearObstacles(herd); w.herd = null; }, tick: (dt) => { lat -= spd * dt; put(); if (lat < -(r.hr + 1.6)) run.t = 0; } };
         return this.push(run);
       }

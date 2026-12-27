@@ -13,6 +13,7 @@ import { Fleet } from './Fleet';
 import { EM, Geo } from './Geo';
 import { Lighting } from './Lighting';
 import { OfficerModel, PLAIN, type Outfit } from './OfficerModel';
+import { WITNESS } from '../survival/Witnesses';
 
 export type Quality = 'auto' | 'low' | 'medium' | 'high';
 export interface GfxSettings { quality: Quality; shadows: 'auto' | 'off' | 'low' | 'high'; particles: number; detail: number; shake: boolean; reduced: boolean }
@@ -23,7 +24,7 @@ export class Renderer {
   readonly gl: THREE.WebGLRenderer; readonly scene = new THREE.Scene(); readonly camera = new CameraController(); readonly fx = new Effects(); readonly light = new Lighting();
   private fleet = new Fleet(); private city: CityView | null = null; private cityKey = ''; private officer: OfficerModel; private bike: BikeModel; private outfit = PLAIN; private skin = 'classic';
   private lamps: THREE.InstancedMesh | null = null; private lampState: number[] = []; private obs = new Map<Obstacle, THREE.Mesh>(); private obsGeo = new Map<string, THREE.BufferGeometry>();
-  private trainT = 0; private time = 0; private w = 1; private h = 1; private maxDpr = 2; private dpr = 1; private stale = false; private slow = 0; private fast = 0; private lodAt = 80; private viewFar = 400; private detailFar = 120; tier: 'low' | 'medium' | 'high' = 'medium';
+  private droneM: THREE.Mesh | null = null; private dozeT = 0; private trainT = 0; private time = 0; private w = 1; private h = 1; private maxDpr = 2; private dpr = 1; private stale = false; private slow = 0; private fast = 0; private lodAt = 80; private viewFar = 400; private detailFar = 120; tier: 'low' | 'medium' | 'high' = 'medium';
   lost = false; private gy = 0.03; private by = 0.03; private lastV = 0; private acc = 0; private v3 = new THREE.Vector3(); shotT = 0; fps = 60;
   onLost: (() => void) | null = null;
 
@@ -50,6 +51,8 @@ export class Renderer {
   }
   resize(w: number, h: number) { this.w = Math.max(1, w); this.h = Math.max(1, h); this.gl.setPixelRatio(this.dpr); this.gl.setSize(this.w, this.h, false); this.camera.cam.aspect = this.w / this.h; this.camera.cam.updateProjectionMatrix(); }
 
+  /** Is this map already built? Then a restart needs no loading screen. */
+  holds(map: string, festive: boolean) { return this.cityKey === `${map}/${festive ? 1 : 0}`; }
   /** Bind a world. City geometry is rebuilt only when the map or festival dressing changes. */
   attach(w: World) {
     const key = `${w.def.id}/${w.mode === 'eid' ? 1 : 0}`;
@@ -97,6 +100,7 @@ export class Renderer {
     const x = lerp(o.px, o.x, a), z = lerp(o.pz, o.z, a), h = lerpAngle(o.ph, o.h, a), bx = lerp(b.px, b.x, a), bz = lerp(b.pz, b.z, a), bh = lerpAngle(b.ph, b.h, a), lean = lerp(b.plean, b.lean, a);
     // --- camera first, so culling and billboards use this frame's view
     if (shot === 'menu' && menuPos) cam.menu(menuPos.x, menuPos.z, menuPos.h, this.time, portrait);
+    else if (shot === 'news' && w.sv?.caughtBy) { const n = w.sv.caughtBy, d = Math.hypot(n.x - x, n.z - z) || 1, k = Math.max(n.kind === 'under' ? 3.6 : d - 0.75, 3) / d; cam.news(x + (n.x - x) * k, Math.max(1.5, n.y), z + (n.z - z) * k, x, z, this.shotT); }
     else if (shot === 'news') { const n = w.press.vans.find((v) => v.proof) ?? w.press.vans[0]; if (n) cam.news(n.v.x, 2.95, n.v.z, x, z, this.shotT); else cam.face(x, z, h, this.shotT, portrait); }
     else if (shot === 'face') cam.face(x, z, h, this.shotT, portrait);
     else cam.update(w, dt, x, z, h, o.sp > 0.6, portrait);
@@ -124,15 +128,41 @@ export class Renderer {
     this.fx.target(!!t && !w.cases.focus, tx, tz, t?.spec.l ?? 1, t?.spec.h ?? 1, !!w.chase.v && t === w.chase.v, this.time);
     this.fx.beginMarks();
     if (play) for (const v of w.traffic.list) if (v.on && v !== t && !v.done) { const d = Math.hypot(v.x - x, v.z - z); if (v.boss >= 0) this.fx.mark(lerp(v.px, v.x, a), v.spec.h + 1.4, lerp(v.pz, v.z, a), 0xff2a50, this.time, 2.4); else if (v.ev & v.off && d < 48) this.fx.mark(lerp(v.px, v.x, a), v.spec.h + 0.5, lerp(v.pz, v.z, a), 0xffb400, this.time); }
+    if (w.sv) this.survival(w, a, dt, play, x, z, h, clamp(this.gy, 0, 1));
     if (play && w.missions.amb) this.fx.mark(w.missions.amb.x, 3.6, w.missions.amb.z, 0x40c8ff, this.time, 2.2);
     if (play && w.breakdown) this.fx.mark(w.breakdown.x, w.breakdown.spec.h + 0.7, w.breakdown.z, 0x12e07a, this.time, 1.6);
     this.fx.endMarks();
-    for (let i = 0; i < 4; i++) { const n = play ? w.press.vans[i] : undefined; this.fx.setCone(i, !!n && n.rec, n?.v.x, n?.v.z, n ? lerpAngle(n.pyaw, n.yaw, a) : 0, w.press.range, n?.sees, n?.sees && w.cases.fakeWindow); }
+    if (w.sv) this.lenses(w, a, play); else for (let i = 0; i < 9; i++) { const n = play ? w.press.vans[i] : undefined; this.fx.setCone(i, !!n && n.rec, n?.v.x, n?.v.z, n ? lerpAngle(n.pyaw, n.yaw, a) : 0, w.press.range, n?.sees, n?.sees && w.cases.fakeWindow); }
     this.fx.update(dt, cam.cam, w.rain, this.time, night * U.uPower.value, this.city.steam);
     this.signals(w); this.obstacles(w);
     for (const g of this.city.gates) { const k = w.missions.gateOpen(g.road); g.arms[0].rotation.y = k * 1.5; g.arms[1].rotation.y = -k * 1.5; }
     if (this.city.train) { const { mesh, path } = this.city.train, p = [0, 0, 0]; this.trainT = (this.trainT + dt * 13) % (path.len + 420); const s = this.trainT - 60; mesh.visible = s > 30 && s < path.len - 36; if (mesh.visible) { path.at(s, p); mesh.position.set(p[0], 9.4, p[1]); mesh.rotation.y = p[2]; } }
     this.gl.render(this.scene, cam.cam);
+  }
+
+  /** Pointers, stars, sleep puffs and the drone: everything only the survival season needs. */
+  private survival(w: World, a: number, dt: number, play: boolean, x: number, z: number, h: number, gy: number) {
+    const s = w.sv!, r = s.crime.runner, t = this.time;
+    if (play) {
+      if (r) this.fx.mark(lerp(r.a.px, r.a.x, a), 2.35, lerp(r.a.pz, r.a.z, a), r.st === 'blend' ? 0xffb400 : 0xff2a50, t, 1.7);
+      if (s.crime.bike) this.fx.mark(w.bike.x, 2.3, w.bike.z, s.crime.bike.st === 'ride' ? 0xff2a50 : 0xffb400, t, 1.8);
+      if (s.chaos.brakeless) this.fx.mark(s.chaos.brakeless.x, s.chaos.brakeless.spec.h + 0.8, s.chaos.brakeless.z, 0xff7a1a, t, 2);
+      if (s.vip.convoy?.cars[0]?.v.on) this.fx.mark(s.vip.convoy.cars[0].v.x, 2.9, s.vip.convoy.cars[0].v.z, 0xffd23f, t, 1.9);
+      const p = s.prompt; if (p?.x !== undefined && p.id === 'teabill') this.fx.mark(p.x, 2.4, p.z!, 0xffd23f, t, 1.3);
+    }
+    for (const m of s.actors.list) if (m.pose === 'dizzy') for (let i = 0; i < 3; i++) { const u = t * 5 + i * 2.1; this.fx.mark(m.x + Math.sin(u) * 0.32, 2.02, m.z + Math.cos(u) * 0.32, 0xffd23f, t * 2, 0.5); }
+    if (w.officer.act === 'sleep' && (this.dozeT -= dt) <= 0) { this.dozeT = 0.42; this.fx.doze(x + Math.cos(h) * 0.2, gy + 1.85, z - Math.sin(h) * 0.2); }
+    const d = s.witnesses.list.find((n) => n.kind === 'drone');
+    if (d) {
+      if (!this.droneM) { const g = new Geo(); g.box(0.5, 0.16, 0.5, 0, 0, 0, { c: 0xe8eef2 }); g.box(1.3, 0.05, 0.08, 0, 0.06, 0, { c: 0x202226, ry: 0.785 }); g.box(1.3, 0.05, 0.08, 0, 0.06, 0, { c: 0x202226, ry: -0.785 }); for (const [i, k] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) g.cyl(0.32, 0.015, i * 0.46, 0.13, k * 0.46, { c: 0x9fb0c0 }, 10); g.ball(0.14, 0, -0.14, 0.1, { c: 0x141519 }); g.blob(0.05, 0, -0.16, 0.24, { c: 0xff2a3a, em: EM.lamp }); this.droneM = new THREE.Mesh(g.build(), cityMaterial()); this.droneM.castShadow = true; this.scene.add(this.droneM); }
+      this.droneM.visible = true; this.droneM.scale.setScalar(1.5); this.droneM.position.set(d.x, d.y + Math.sin(t * 3) * 0.12, d.z); this.droneM.rotation.set(d.vz * 0.03, d.yaw, -d.vx * 0.03); this.fleet.extraShadow(d.x, d.z, 0, 1.6, 1.6);
+    } else if (this.droneM) this.droneM.visible = false;
+  }
+  /** The visible reach of every active camera near the officer. White watches, orange sees you, red is collecting evidence. */
+  private lenses(w: World, a: number, play: boolean) {
+    const W = w.sv!.witnesses, act = !!w.sv!.risky; let i = 0;
+    if (play) for (const n of [...W.list].filter((n) => n.kind !== 'under' && n.rec).sort((p, q) => W.dist(p) - W.dist(q)).slice(0, 9)) { const f = WITNESS[n.kind].fov / 2, van = n.v; this.fx.setCone(i, true, van ? lerp(van.px, van.x, a) : n.x, van ? lerp(van.pz, van.z, a) : n.z, n.yaw, W.range(n.kind), n.sees, n.sees && act, f > 1.02 ? 1.5 : Math.tan(f) / Math.tan(0.665), 0.07 + i * 0.004); i++; }
+    for (; i < 9; i++) this.fx.setCone(i, false);
   }
 
   /** Lower or raise the internal resolution to hold the frame budget. */

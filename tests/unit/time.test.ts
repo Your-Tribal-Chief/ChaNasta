@@ -17,5 +17,5 @@ describe('duty time', () => {
     c.pause(); n += c.frame(500_000); c.start(500_000); for (let t = 500_010; t <= 501_000; t += 10) n += c.frame(t); expect(n).toBe(120);
     expect(c.frame(900_000)).toBe(0); expect(c.frame(900_010 - 5000)).toBe(0); // sleep, then a clock running backwards
   });
-  it('no power-up changes the duty limit', () => { const w = quiet(world()); for (const p of POWERS) { w.engine.tea = 100; w.send({ k: 'power', p }); w.step(); } expect(w.engine.powers.reduce((a, b) => a + b, 0)).toBe(8); while (!w.over) w.step(); expect(w.tick).toBe(DUTY_TICKS); });
+  it('no power-up changes the duty limit', () => { const w = quiet(world()); for (const p of POWERS) { /* the five new snacks belong to survival and are refused here */ w.engine.tea = 100; w.send({ k: 'power', p }); w.step(); } expect(w.engine.powers.reduce((a, b) => a + b, 0)).toBe(8); while (!w.over) w.step(); expect(w.tick).toBe(DUTY_TICKS); });
 });

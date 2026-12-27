@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { tsImport } from 'tsx/esm/api';
 
-const PORT = Number(process.env.PORT ?? 4173), root = join(process.cwd(), process.env.DIST ?? 'dist'), TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
-const routes = {}; for (const [p, f] of [['/api/leaderboard', 'leaderboard'], ['/api/score', 'score'], ['/api/me', 'me'], ['/api/session/start', 'session/start']]) routes[p] = await tsImport(`../api/${f}.ts`, import.meta.url);
+const PORT = Number(process.env.PORT ?? 4173), root = join(process.cwd(), process.env.DIST ?? 'dist'), TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
+const routes = {}; for (const [p, f] of [['/api/leaderboard', 'leaderboard'], ['/api/score', 'score'], ['/api/me', 'me'], ['/api/challenge', 'challenge'], ['/api/session/start', 'session/start']]) routes[p] = await tsImport(`../api/${f}.ts`, import.meta.url);
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`), mod = routes[url.pathname];
   try {

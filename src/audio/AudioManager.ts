@@ -5,10 +5,13 @@ import { FX, Synth, WHISTLES, hornFor } from './SoundEffects';
 interface Loop { g: GainNode; set: (v: number, p: number) => void }
 const LIMIT: Record<string, number> = { brake: 0.35, thud: 0.2, tick: 0.1, step: 0.12, gasp: 0.6, hornCar: 0.5, hornBus: 1.1, hornTruck: 1.2, hornMoto: 0.4, hornCng: 0.5, hornAuto: 0.5, bell: 0.6 };
 
+/** Non-verbal comedy goes through its own fader. */
+const COMEDY = new Set(['laugh', 'cry', 'nervous', 'surprise', 'awkward', 'sting', 'boing', 'snore', 'hum', 'gasp', 'crowdLaugh', 'sip']);
+
 /** Mixer, limiter, continuous engine loops and music. Created lazily on the first user gesture. */
 export class AudioManager {
   private ctx: AudioContext | null = null; private s: Synth | null = null;
-  private master!: GainNode; private sfx!: GainNode; private amb!: GainNode; private mus!: GainNode; voiceGain!: GainNode;
+  private master!: GainNode; private sfx!: GainNode; private amb!: GainNode; private mus!: GainNode; private veh!: GainNode; private meme!: GainNode; voiceGain!: GainNode; private ducked = false;
   private last = new Map<string, number>(); private loops: Record<string, Loop> = {}; private skidT = 0; private hornT = 2; private stepD = 0; private mt = 0; private beat = 0; private recT = 0; private siren: { o: OscillatorNode; g: GainNode } | null = null; private ambSiren: { o: OscillatorNode; g: GainNode } | null = null;
   whistle = 'classic'; musicOn = true;
   constructor(private cfg: () => Settings) {}
@@ -23,18 +26,21 @@ export class AudioManager {
       const c = (this.ctx = new A({ latencyHint: 'interactive' }));
       const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.connect(c.destination);
       this.master = c.createGain(); this.master.connect(comp); const bus = () => { const g = c.createGain(); g.connect(this.master); return g; };
-      this.sfx = bus(); this.amb = bus(); this.mus = bus(); this.voiceGain = bus(); this.s = new Synth(c, this.sfx); this.apply(); this.buildLoops(); void c.resume().catch(() => {});
+      this.sfx = bus(); this.amb = bus(); this.mus = bus(); this.voiceGain = bus(); this.veh = bus(); this.meme = bus(); this.s = new Synth(c, this.sfx); this.apply(); this.buildLoops(); void c.resume().catch(() => {});
     } catch { this.ctx = null; }
   }
-  apply() { if (!this.ctx) return; const s = this.cfg(), t = this.ctx.currentTime; this.master.gain.setTargetAtTime(s.mute ? 0 : s.master, t, 0.03); this.sfx.gain.setTargetAtTime(s.sfx, t, 0.03); this.amb.gain.setTargetAtTime(s.ambience, t, 0.05); this.mus.gain.setTargetAtTime(s.music * 0.5, t, 0.05); this.voiceGain.gain.setTargetAtTime(s.voice, t, 0.03); }
+  apply() { if (!this.ctx) return; const s = this.cfg(), t = this.ctx.currentTime; this.master.gain.setTargetAtTime(s.mute ? 0 : s.master, t, 0.03); const d = this.ducked ? 0.42 : 1; this.sfx.gain.setTargetAtTime(s.sfx * (this.ducked ? 0.7 : 1), t, 0.04); this.veh.gain.setTargetAtTime(s.vehicle * d, t, 0.08); this.meme.gain.setTargetAtTime(s.meme * (this.ducked ? 0.75 : 1), t, 0.04); this.amb.gain.setTargetAtTime(s.ambience * d, t, 0.08); this.mus.gain.setTargetAtTime(s.music * 0.5 * d, t, 0.08); this.voiceGain.gain.setTargetAtTime(s.voice, t, 0.03); }
+  /** Everything else steps back while somebody is talking. */
+  duck(on: boolean) { if (this.ducked !== on) { this.ducked = on; this.apply(); } }
   suspend(on: boolean) { if (!this.ctx) return; if (on) void this.ctx.suspend().catch(() => {}); else void this.ctx.resume().catch(() => {}); }
 
   play(id: string, vol = 1) {
     if (!this.s || !this.ctx || this.ctx.state !== 'running') return;
     const f = id === 'whistle' ? WHISTLES[this.whistle] ?? WHISTLES.classic : FX[id]; if (!f) return;
     const t = this.ctx.currentTime, k = LIMIT[id] ?? 0.05; if (t - (this.last.get(id) ?? -9) < k) return; this.last.set(id, t);
-    if (vol >= 0.98) { f(this.s, t + 0.005, this.sfx); return; }
-    const g = this.ctx.createGain(); g.gain.value = vol; g.connect(this.sfx); f(this.s, t + 0.005, g); setTimeout(() => g.disconnect(), 3000);
+    const bus = COMEDY.has(id) ? this.meme : /^horn|^bell|^engine|^stall|^kick/.test(id) ? this.veh : this.sfx;
+    if (vol >= 0.98) { f(this.s, t + 0.005, bus); return; }
+    const g = this.ctx.createGain(); g.gain.value = vol; g.connect(bus); f(this.s, t + 0.005, g); setTimeout(() => g.disconnect(), 3000);
   }
   /** Positional one-shot: quieter with distance, silent far away. */
   at(id: string, d: number, near = 1) { const v = Math.max(0, 1 - d / 55) ** 1.5 * near; if (v > 0.04) this.play(id, v); }
@@ -44,7 +50,7 @@ export class AudioManager {
     const c = this.ctx!, n = this.s!.noise;
     const engine = (to: AudioNode, type: OscillatorType, base: number, lp: number, sub: number): Loop => { const g = c.createGain(); g.gain.value = 0; g.connect(to); const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.connect(g); const a = c.createOscillator(), b = c.createOscillator(), am = c.createOscillator(), ag = c.createGain(), mix = c.createGain(); a.type = type; b.type = 'square'; am.type = 'sawtooth'; mix.gain.value = 0.55; ag.gain.value = 0.4; am.connect(ag); ag.connect(mix.gain); a.connect(mix); b.connect(mix); mix.connect(f); for (const o of [a, b, am]) o.start(); return { g, set: (v, p) => { const t = c.currentTime; g.gain.setTargetAtTime(v, t, 0.08); a.frequency.setTargetAtTime(base * p, t, 0.05); b.frequency.setTargetAtTime(base * p * sub, t, 0.05); am.frequency.setTargetAtTime(base * p * 0.25, t, 0.05); f.frequency.setTargetAtTime(lp * (0.6 + p * 0.5), t, 0.08); } }; };
     const wash = (to: AudioNode, type: BiquadFilterType, f0: number, q: number): Loop => { const g = c.createGain(); g.gain.value = 0; g.connect(to); const s = c.createBufferSource(); s.buffer = n; s.loop = true; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = f0; f.Q.value = q; s.connect(f); f.connect(g); s.start(); return { g, set: (v, p) => { g.gain.setTargetAtTime(v, c.currentTime, 0.15); f.frequency.setTargetAtTime(f0 * p, c.currentTime, 0.1); } }; };
-    this.loops = { bike: engine(this.sfx, 'sawtooth', 48, 620, 0.5), traffic: engine(this.amb, 'sawtooth', 41, 260, 0.5), cng: engine(this.amb, 'square', 74, 900, 1.5), auto: engine(this.amb, 'triangle', 330, 1800, 2), rain: wash(this.amb, 'highpass', 1500, 0.4), wind: wash(this.sfx, 'bandpass', 520, 0.7), crowd: wash(this.amb, 'bandpass', 430, 1.1) };
+    this.loops = { bike: engine(this.veh, 'sawtooth', 48, 620, 0.5), traffic: engine(this.veh, 'sawtooth', 41, 260, 0.5), cng: engine(this.veh, 'square', 74, 900, 1.5), auto: engine(this.veh, 'triangle', 330, 1800, 2), rain: wash(this.amb, 'highpass', 1500, 0.4), wind: wash(this.sfx, 'bandpass', 520, 0.7), crowd: wash(this.amb, 'bandpass', 430, 1.1) };
     const mk = (type: OscillatorType) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; g.gain.value = 0; o.connect(g); g.connect(this.sfx); o.start(); return { o, g }; }; this.siren = mk('triangle'); this.ambSiren = mk('triangle');
   }
   /** Follow the world each frame: engines, rain, sirens, footsteps, random horns, camera beeps. */

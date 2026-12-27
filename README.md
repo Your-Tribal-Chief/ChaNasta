@@ -1,38 +1,53 @@
 # চা-নাস্তা (Cha-Nasta)
 
-**মামলা যত, চা-নাস্তা তত!**
+**কামাই করেন, ধরা খাইয়েন না!**
 
-A satirical 3D traffic-duty arcade game set in a fictional Dhaka. You are the traffic officer. One duty lasts eight real minutes, which is eight hours on the game clock. Stop vehicles, read their papers, write cases, chase the ones that run, and keep the streak alive. You can also write a fake case, but if a news van's camera records it, the duty is over and the score is zero.
+A satirical 3D arcade game about a traffic officer in a fictional Dhaka. There is no clock: you earn until you get caught. Write honest cases, or press and hold for "tea money" and hope that no TV van, vlogger, drone or passer-by with a phone is looking. Chase thieves, wave through (or book) a VIP convoy, pretend to be asleep, keep your motorcycle from being stolen, and outrun an angry crowd.
 
-It runs in the browser on phones, tablets and computers, in Bangla (default) or English. All money is fictional game points.
+Play it: <https://chanashta.vercel.app>
 
-- [DEPLOYMENT.md](DEPLOYMENT.md): putting it online with Vercel and Upstash, step by step in Bangla
+It runs in the browser on phones, tablets and computers, in Bangla (default) or English. Every person, organisation and taka in it is invented. The money is game points.
+
+- [CHANGELOG.md](CHANGELOG.md): what changed in version 2
 - [FEATURE_STATUS.md](FEATURE_STATUS.md): every requested feature and its real state
-- [TEST_REPORT.md](TEST_REPORT.md): what was tested, how, and what was not
+- [TEST_REPORT.md](TEST_REPORT.md) and [BALANCE_REPORT.md](BALANCE_REPORT.md): what was tested and measured, and what was not
+- [AUDIO_ASSETS.md](AUDIO_ASSETS.md): how the voices were made, and how to add your own
+- [DEPLOYMENT.md](DEPLOYMENT.md): Vercel and Upstash, step by step in Bangla
+
+## How a run works
+
+| | |
+|---|---|
+| **Score** | treasury (honest work) + Mama's bank (corruption) + bonuses |
+| **Caught** | the last deal is void, everything earned before it stays, and the run is ranked |
+| **It ends when** | a camera records a whole misdeed, the crowd surrounds you, or job security reaches zero |
+| **It never ends because of** | a crash, a lost chase, a wrong paper, rain or a stolen bike |
+| **Leaderboard** | your best single run. Earnings are never added up |
+
+The old eight-minute game is still there as "ক্লাসিক ৮ মিনিট" and "টানা ডিউটি", with its own rules and rankings.
 
 ## Controls
 
 | Action | Keyboard | Touch |
 |---|---|---|
-| Move / steer | W A S D or arrows | joystick / steering buttons |
-| Stop a vehicle, or brake | Space | hand / brake button |
-| Inspect papers | E | desk button |
-| Issue the case | F | desk button |
-| Fake case | hold G | hold the button |
-| Let the vehicle go | X | desk button |
-| Whistle | Q | whistle button |
-| Get on or off the motorcycle | R | motorcycle button |
-| Run / accelerate | Shift | run button / throttle button |
-| Siren | H | siren button |
-| Tea and snacks | T, then 1–8 | tea cup |
-| Camera | C | |
+| Move, or steer the bike | W A S D or arrows | joystick; push it all the way to run |
+| **বাঁশি**: stop a vehicle, clear a jam, make a thief stumble | Q (or Space) | whistle |
+| **মামলা**: book, arrest, stop a convoy | F | red button |
+| **চা-নাস্তা**: tea money or a fake case. Hold; let go to cancel | hold G | hold the brown button |
+| **ধাওয়া**: get on, get off or call the bike | R | blue button |
+| Size of a fake case, or an answer | 1 to 4 | tap |
+| Papers / let go | E / X | on the card |
+| Baton | B | appears when somebody is close |
+| Tea and snacks | T | tea cup |
+| Siren | H | appears on the bike |
+| Camera: look back / centre / distance | hold V / Z / C | drag, or the round target button |
 | Pause | Esc | pause button |
 
-Keys can be changed in Settings. There is a left-handed touch layout.
+Keys can be changed in Settings. There is a left-handed layout.
 
 ## Technology
 
-TypeScript, Vite, Three.js (WebGL 2), hand-written vehicle physics and traffic, Web Audio synthesis, IndexedDB and LocalStorage, a service worker, Vercel Functions and Upstash Redis. No game engine, no UI framework, no downloaded art or audio.
+TypeScript, Vite, Three.js (WebGL 2), hand-written vehicle physics and traffic, Web Audio synthesis, IndexedDB and LocalStorage, a service worker, Vercel Functions and Upstash Redis. No game engine, no UI framework, no downloaded art. The 186 spoken lines are synthetic speech made for this game.
 
 The whole simulation runs on the player's device at a fixed 60 steps per second. The server only issues a ranked session, checks the result and stores the ranking.
 
@@ -48,7 +63,7 @@ npx playwright install chromium
 npm run test:e2e   # browser tests, builds first
 ```
 
-`npx tsx scripts/sim-report.ts classic` plays complete duties with a scripted player on every map and prints a balance report.
+`npx tsx scripts/balance.ts 2 900` plays survival with nine scripted habits on every map and prints the balance figures. `npx tsx scripts/sim-report.ts classic` does the same for the old mode.
 
 ## Environment
 
@@ -72,7 +87,9 @@ Import the repository into Vercel and deploy; `vercel.json` holds the settings. 
 - A player is a random 256-bit token in an HttpOnly cookie. Redis stores only its hash. There is no login and no device fingerprinting.
 - Clearing browser data, private browsing, another browser or another domain means a new identity.
 - `POST /api/session/start` issues a one-time run bound to player, mode, map and shift.
-- `POST /api/score` receives a short list of scoring events. The server replays it with the same rules module the game uses ([`shared/scoring.ts`](shared/scoring.ts)) and accepts only an exact match within the limits and the real elapsed time.
+- `POST /api/score` receives a short list of scoring events. The server replays it with the same rules module the game uses ([`shared/survival.ts`](shared/survival.ts), or [`shared/scoring.ts`](shared/scoring.ts) for the old modes) and accepts only an exact match within the limits and the real elapsed time. A survival run must also end with one valid ending.
+- Version 2 has its own boards (`cn:lb:v2:…`). The version 1 boards were not changed or deleted and can still be opened as "সিজন ১".
+- A friend challenge made from a ranked run is stored by the server and shown as verified. Any other challenge link is labelled as unchecked.
 - Rankings are separate per mode. Days reset at midnight in Dhaka and weeks on Friday, by key name, with no cron job.
 
 A game that runs in the browser cannot be made cheat-proof. These checks stop impossible, repeated and edited scores, not a determined cheat who fakes a plausible run.
@@ -86,6 +103,7 @@ shared/     rules, scoring, schemas and Dhaka time, used by game and server
 src/game        game loop, world, duty clock
 src/world       road graph, city layout, traffic, signals, pedestrians
 src/systems     player, chase, case, documents, journalists, missions, bosses, events
+src/survival    witnesses, director, crime, crowd, VIPs, street events
 src/rendering   procedural models, city mesh, lighting, camera, effects
 src/audio src/ui src/input src/storage src/data
 tests/unit tests/server tests/e2e

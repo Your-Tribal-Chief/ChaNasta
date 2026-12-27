@@ -43,11 +43,12 @@ export class PlayerSystem {
 
   private walk(dt: number, inp: Input) {
     const o = this.officer, w = this.w;
-    const busy = o.act === 'mount' || w.cases.locked || o.stumble > 0;
+    const busy = o.act === 'mount' || !!w.cases.act || o.stumble > 0;
     const m = busy ? 0 : Math.min(1, Math.hypot(inp.mx, inp.mz));
     const run = inp.run && o.stamina > 0 && m > 0.3;
-    o.stamina = clamp(o.stamina + (run ? -11 : m > 0.1 ? 6 : 13) * dt, 0, 100);
-    const top = run ? 6 : 2.9;
+    o.stamina = clamp(o.stamina + (run ? (w.sv ? (w.engine.until.ada > w.tick ? 0 : -8.5) : -11) : m > 0.1 ? 6 : 13) * dt, 0, 100);
+    const zest = w.sv ? (w.engine.until.ada > w.tick ? 1.22 : 1) * w.sv.crowd.drag : 1;
+    const top = (run ? 6 : w.sv ? 3.3 : 2.9) * zest;
     o.sp = approach(o.sp, top * m, (m > 0 ? 18 : 24) * dt);
     if (m > 0.08) o.h = wrap(o.h + wrap(Math.atan2(inp.mx, inp.mz) - o.h) * damp(12, dt));
     if (o.sp > 0.01 && m > 0.08) { o.x += (inp.mx / m) * o.sp * dt * Math.min(1, m); o.z += (inp.mz / m) * o.sp * dt * Math.min(1, m); }
@@ -70,7 +71,7 @@ export class PlayerSystem {
 
   // ------------------------------------------------------------- motorcycle
 
-  canMount() { const o = this.officer, b = this.bike; return o.mode === 'foot' && o.act !== 'mount' && !this.w.cases.locked && Math.hypot(o.x - b.x, o.z - b.z) < 3.6; }
+  canMount() { const o = this.officer, b = this.bike; return !this.w.sv?.crime.stolen && o.mode === 'foot' && o.act !== 'mount' && !this.w.cases.locked && Math.hypot(o.x - b.x, o.z - b.z) < 3.6; }
   /** R key / bike button. */
   toggle() {
     const o = this.officer, b = this.bike, w = this.w;
@@ -83,16 +84,17 @@ export class PlayerSystem {
       this.play('dismount', 0.6); w.emit('sound', { id: 'dismount' });
       return;
     }
-    if (this.canMount()) { this.play('mount', 0.6); w.emit('sound', { id: 'mount' }); return; }
+    if (this.canMount()) { this.play('mount', w.sv ? 0.4 : 0.6); w.emit('sound', { id: 'mount' }); return; }
     if (o.act === 'mount' || w.cases.locked) return;
     const d = Math.hypot(o.x - b.x, o.z - b.z);
-    if (d > 24) {
-      // a colleague drops the bike off nearby, so nobody has to jog across the map
-      const [x, z, h] = w.net.safeSpot(o.x + Math.sin(o.h) * 5, o.z + Math.cos(o.h) * 5, o.h);
-      const p = { x: x + Math.cos(h) * 1.4, z: z - Math.sin(h) * 1.4 };
-      b.x = b.px = p.x; b.z = b.pz = p.z; b.h = b.ph = b.vh = h; b.v = 0;
-      w.emit('toast', { key: 'bikeDelivered', tone: 'info' }); w.emit('sound', { id: 'radio' });
-    } else w.emit('toast', { key: 'bikeFar', tone: 'info' });
+    if (d > 24) this.bring(); else w.emit('toast', { key: 'bikeFar', tone: 'info' });
+  }
+  /** A colleague drops the bike off nearby, so nobody has to jog across the map. */
+  bring() {
+    const o = this.officer, b = this.bike, w = this.w, [x, z, h] = w.net.safeSpot(o.x + Math.sin(o.h) * 5, o.z + Math.cos(o.h) * 5, o.h);
+    const p = { x: x + Math.cos(h) * 1.4, z: z - Math.sin(h) * 1.4 };
+    b.x = b.px = p.x; b.z = b.pz = p.z; b.h = b.ph = b.vh = h; b.v = 0;
+    w.emit('toast', { key: 'bikeDelivered', tone: 'info' }); w.emit('sound', { id: 'radio' });
   }
   private seat() { const o = this.officer, b = this.bike; o.mode = 'bike'; o.x = o.px = b.x; o.z = o.pz = b.z; o.h = o.ph = b.h; b.vh = b.h; b.v = 0; b.crash = 0; this.w.chase.onMounted(); }
 
@@ -104,8 +106,9 @@ export class PlayerSystem {
       o.x = b.x; o.z = b.z; o.h = b.h;
       return;
     }
-    const boost = w.engine.until.singara > w.tick, top = boost ? BIKE_BOOST : BIKE_TOP;
-    const thr = w.cases.locked ? 0 : clamp(inp.throttle, 0, 1), brk = inp.brake || w.cases.locked;
+    const boost = w.engine.until.singara > w.tick || w.engine.until.somucha > w.tick, top = boost ? BIKE_BOOST : BIKE_TOP;
+    const held = w.cases.locked && !w.sv;
+    const thr = held ? 0 : clamp(inp.throttle, 0, 1), brk = inp.brake || held;
     b.throttle = thr; b.brake = brk && b.v > 0.2;
     if (thr > 0) b.v += (boost ? 14 : 9) * thr * Math.max(0, 1 - Math.max(0, b.v) / top) * dt + (b.v < 0 ? 12 * dt : 0);
     else b.v -= Math.sign(b.v) * Math.min(Math.abs(b.v), 1.8 * dt);

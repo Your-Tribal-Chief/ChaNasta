@@ -28,9 +28,9 @@ export class ChaseSystem {
   onMounted() { if (this.v && !this.engaged) this.engage(); }
   private engage() {
     const w = this.w;
-    if (w.engine.chases >= 78) { this.drop(); return; }
+    if (!w.sv && w.engine.chases >= 78) { this.drop(); return; }
     this.engaged = true;
-    this.max = this.left = 45 + (w.engine.until.lebu > w.tick ? 15 : 0);
+    this.max = this.left = (w.sv ? 34 : 45) + (w.engine.until.lebu > w.tick ? 15 : 0);
     w.engine.apply([w.tick, 'H', 0]);
     w.emit('chase', { phase: 'start' });
   }
@@ -38,11 +38,14 @@ export class ChaseSystem {
   extend() { if (this.engaged) { this.left += 15; this.max += 15; } }
   private drop() { const v = this.v; this.v = null; this.engaged = false; if (v && v.on && v.gen === this.gen && v.mode === 'flee') this.w.traffic.release(v); }
 
+  /** Losing a runaway hurts, but never ends a run. */
+  private lost() { const s = this.w.sv; if (!s) return; if (this.v && this.v.crim >= 0) { this.v.crim = -1; s.crime.vehicleGone(); } else s.trust(-1.5); }
   private fail() {
     const w = this.w;
     w.engine.apply([w.tick, 'E', 0]);
     const r = w.engine.breakFor(w.tick, 'escape');
     w.emit('chase', { phase: 'fail' }); w.emit('sound', { id: 'fail' });
+    this.lost();
     if (r.broke || r.shielded) w.emit('streakBreak', { shielded: r.shielded });
     if (this.v) w.emit('say', { v: this.v, cat: 'escaped' });
     this.drop();
@@ -50,8 +53,10 @@ export class ChaseSystem {
   private win() {
     const w = this.w, v = this.v!;
     w.engine.apply([w.tick, 'E', 1]);
+    const x = w.sv; if (x && x.engine.cleanStreak > 1) { const b = x.engine.bonus(w.tick, 'clean'); if (b) w.emit('pop', { text: 'cleanChase', delta: b.delta, tone: 'good' }); }
     v.mode = 'pull'; v.modeT = 2.5; v.stopReqT = 1; v.laneCd = 0;
     this.v = null; this.engaged = false;
+    w.sv?.good(2, 2, 3);
     w.addRep(2); w.traffic.offend(v, 'REFUSE'); v.ev |= v.off & ~0;
     w.emit('chase', { phase: 'win' }); w.emit('sound', { id: 'success' }); w.emit('say', { v, cat: 'caught' });
   }
@@ -59,15 +64,15 @@ export class ChaseSystem {
   step(dt: number) {
     const v = this.v, w = this.w;
     if (!v) return;
-    if (!v.on || v.gen !== this.gen) { if (this.engaged) this.fail(); else { this.v = null; } return; }
+    if (!v.on || v.gen !== this.gen) { if (this.engaged) this.fail(); else { this.lost(); this.v = null; } return; }
     const o = w.officer;
     const [gap] = obbPush(o.x, o.z, v.x, v.z, v.spec.l / 2, v.spec.w / 2, v.h);
     this.dist = Math.max(0, gap);
     this.left -= dt;
-    if (!this.engaged) { if (this.left <= 0 || this.dist > 170) { w.emit('chase', { phase: 'fail' }); this.drop(); } return; }
+    if (!this.engaged) { if (this.left <= 0 || this.dist > 170) { w.emit('chase', { phase: 'fail' }); this.lost(); this.drop(); } return; }
     if (this.left <= 0 || (this.dist > 190 && this.max - this.left > 8)) { this.fail(); return; }
     const b = w.bike;
-    if (o.mode === 'bike' && b.crash <= 0 && this.dist < 3.6 && Math.abs(b.v - v.sp) < 6.5) {
+    if (o.mode === 'bike' && b.crash <= 0 && this.dist < (w.sv ? 4.2 : 3.6) && Math.abs(b.v - v.sp) < 6.5) {
       const ahead = (b.x - v.x) * Math.sin(v.h) + (b.z - v.z) * Math.cos(v.h) > v.spec.l * 0.3 && Math.abs(wrap(b.h - v.h)) < 1;
       this.hold += (dt / (v.boss >= 0 ? BOSS_HOLD[v.boss] : 0.9)) * (ahead ? 1.7 : 1);
       if (this.hold >= 1) this.win();

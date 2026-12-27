@@ -1,6 +1,7 @@
 import type { VSpec } from './vehicles';
 import type { Vehicle } from '../game/types';
 import { bit } from '../../shared/rules';
+import { draw, hasCat, type VoiceLine } from './voices';
 
 type D = VSpec['dialogue'];
 /** Original driver lines, grouped by vehicle, offence and situation. Bangla first, English for the language switch. */
@@ -86,7 +87,13 @@ const pickFresh = (pool: [string, string][]): [string, string] => {
   return l;
 };
 /** Pick a line that fits the vehicle, its offence and the moment, avoiding recent repeats. */
-export function lineFor(v: Vehicle | null, cat: string): [string, string] | null {
+export interface Spoken { text: [string, string]; clip: VoiceLine | null }
+export function lineFor(v: Vehicle | null, cat: string): Spoken | null {
+  // recorded lines first; the older text-only pool still turns up for variety
+  if (hasCat(cat) && (!LINES[cat] && cat !== 'excuse' || Math.random() < 0.68)) { const l = draw(cat); if (l) return { text: [l.bn, l.en], clip: l }; }
+  const x = written(v, cat); return x && { text: x, clip: null };
+}
+function written(v: Vehicle | null, cat: string): [string, string] | null {
   if (cat === 'excuse' && v) {
     const special = BY_OFFENCE.filter(([m]) => v.off & m).flatMap(([, l]) => l);
     return pickFresh(special.length && Math.random() < 0.5 ? special : EXCUSES[v.spec.dialogue]);

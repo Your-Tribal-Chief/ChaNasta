@@ -11,6 +11,8 @@ import type { Settings } from '../storage/Settings';
 import type { AudioManager } from '../audio/AudioManager';
 import type { VoiceManager } from '../audio/VoiceManager';
 import { $, clear, cls, h, icon, setText } from './dom';
+import { SurvivalHUD, type Goals } from './SurvivalHUD';
+import { CHAOS_TEXT } from '../data/survivalText';
 import { keyLabel } from '../input/KeyboardControls';
 
 const L = () => (getLang() === 'bn' ? 0 : 1);
@@ -21,7 +23,7 @@ export class HUD {
   readonly root: HTMLElement; readonly touch: TouchControls; w: World | null = null;
   runHeld = false; brakeHeld = false; steerL = false; steerR = false;
   private e: Record<string, HTMLElement> = {}; private desk: HTMLElement | null = null; private deskKey = ''; private picked = 0; private open = false; private tray: HTMLElement | null = null; private docs: HTMLElement | null = null; private call: HTMLElement | null = null; private live: HTMLElement | null = null; private liveT = 0; private viewers = 0;
-  private bubbles: { el: HTMLElement; v: Vehicle | null; gen: number; t: number }[] = []; private shown = 0; private slow = 0; private banners: (() => void)[] = []; private bannerT = 0; private off: (() => void)[] = []; private subT = 0; private map!: HTMLCanvasElement; private hold: { begin(): void; abort(): void } | null = null; private lastPower: Power = 'biryani';
+  private bubbles: { el: HTMLElement; key: unknown; at: () => { x: number; y: number; z: number } | null; t: number }[] = []; sv: SurvivalHUD | null = null; goals: Goals = { best: 0, top: 0, friend: null }; private hints = new Set<string>(); teach = false; private shown = 0; private slow = 0; private banners: (() => void)[] = []; private bannerT = 0; private off: (() => void)[] = []; private subT = 0; private map!: HTMLCanvasElement; private hold: { begin(): void; abort(): void } | null = null; private lastPower: Power = 'biryani';
   onPause: () => void = () => {}; onCamera: () => void = () => {};
   constructor(private r: Renderer, private audio: AudioManager, private voice: VoiceManager, private cfg: () => Settings) {
     this.root = $('#hud'); this.build();
@@ -60,18 +62,21 @@ export class HUD {
   private buzz(ms: number | number[]) { if (this.cfg().vibrate) try { navigator.vibrate?.(ms); } catch { /* unsupported */ } }
 
   attach(w: World) {
-    this.detach(); this.w = w; this.root.hidden = false; this.shown = 0; this.applySettings(); this.relabel();
+    this.detach(); this.w = w; this.root.hidden = false; this.shown = 0; cls(this.root, 'sv', !!w.sv); this.hints.clear();
+    if (w.sv) { this.sv = new SurvivalHUD(w, this.r, this.audio, this.cfg, { toast, banner: (a, b, c) => this.banner(a, b, c), buzz: (x) => this.buzz(x), hint: (k) => this.hint(k) }); this.sv.goals = this.goals; this.root.prepend(this.sv.root); }
+    this.applySettings(); this.relabel();
     const on = <K extends Parameters<World['on']>[0]>(k: K, f: Parameters<World['on']>[1]) => this.off.push(w.on(k as 'case', f as never));
-    on('say', ((p: { v: Vehicle | null; cat: string }) => this.say(p.v, p.cat)) as never);
+    on('say', ((p: { v: Vehicle | null; cat: string; who?: string }) => this.say(p.v, p.cat, p.who)) as never);
+    if (w.sv) this.listen(w, on as never);
     on('pop', ((p: { text: string; delta?: number; tone: string }) => this.pop(t(p.text), p.delta, p.tone)) as never);
     on('toast', ((p: { key: string; tone: string; a?: string | number }) => { const a = p.key === 'docsFound' ? String(p.a).split(',').map((k) => OFFENSE_TEXT[k as 'HELMET'][L()]).join(', ') : String(p.a ?? ''); toast(t(`t_${p.key}`, a), p.tone); if (p.key === 'pressNear') this.buzz([40, 60, 40]); }) as never);
     on('case', ((c: { delta: number; mult: number; boss: number; streak: number; tier: boolean; fake: boolean }) => {
-      this.pop(c.fake ? t('pFake') : c.boss >= 0 ? BOSS_TEXT[c.boss][L() * 2] : c.mult > 1 ? `${t('hStreak')} ×${num(c.mult)}` : '', c.delta, c.boss >= 0 ? 'gold' : c.fake ? 'info' : 'good'); this.buzz(c.fake ? [20, 40, 20] : 35);
-      if (c.tier || c.streak === 1 || c.streak === 2) { const s = STREAK_TEXT.find(([n]) => c.streak >= n); if (s && !c.fake) this.banner(String(s[1 + L()]), c.streak > 1 ? `×${num(streakMult(c.streak))}` : '', 'green'); }
+      this.pop(c.fake ? t(w.sv && w.sv.doing !== 'fake' ? `pay_${w.sv.doing}` : 'pFake') : c.boss >= 0 ? BOSS_TEXT[c.boss][L() * 2] : c.mult > 1 ? `${t('hStreak')} ×${num(c.mult)}` : '', c.delta, c.boss >= 0 ? 'gold' : c.fake ? 'info' : 'good'); this.buzz(c.fake ? [20, 40, 20] : 35);
+      if (c.tier || c.streak === 1 || c.streak === 2) { const s = STREAK_TEXT.find(([n]) => c.streak >= n); if (s && !c.fake && (!w.sv || c.streak >= 3)) this.banner(String(s[1 + L()]), c.streak > 1 ? `×${num(streakMult(c.streak))}` : '', 'green'); }
     }) as never);
     on('streakBreak', ((p: { shielded: boolean }) => { toast(t(p.shielded ? 'shielded' : 'broke'), p.shielded ? 'good' : 'bad'); }) as never);
     on('boss', ((p: { i: number; phase: string }) => { const b = BOSS_TEXT[p.i], k = L() * 2; if (p.phase === 'spawn') this.banner(b[k], b[k + 1], 'red'); else if (p.phase === 'caught') this.banner(b[k], t('chaseWin'), 'green'); else toast(t('bossGone'), 'info'); }) as never);
-    on('event', ((p: { id: keyof typeof EVENT_TEXT; on: boolean }) => { if (p.on) { const x = EVENT_TEXT[p.id], k = L() * 2; this.banner(x[k], x[k + 1], p.id === 'ambulance' ? 'red' : 'navy'); } }) as never);
+    on('event', ((p: { id: keyof typeof EVENT_TEXT; on: boolean }) => { if (p.on) { const x = CHAOS_TEXT[p.id] ?? EVENT_TEXT[p.id], k = L() * 2; if (!x) return; this.banner(x[k], x[k + 1], p.id === 'ambulance' ? 'red' : 'navy'); } }) as never);
     on('mission', ((p: { phase: string }) => { if (p.phase === 'fail') toast(t('ambFail'), 'bad'); }) as never);
     on('chase', ((p: { phase: string }) => { if (p.phase === 'offer') this.banner(t(w.officer.mode === 'bike' ? 'chaseGo' : 'chaseOffer'), '', 'red'); else if (p.phase === 'win') toast(t('chaseWin'), 'good'); else if (p.phase === 'fail') toast(t('chaseFail'), 'bad'); }) as never);
     on('live', ((p: { on: boolean }) => { this.live?.remove(); this.live = null; if (p.on) { this.viewers = 4000 + Math.floor(Math.random() * 14000); this.live = h('div.livebox', {}, h('b', {}, '')); this.root.append(this.live); this.liveT = 0; } }) as never);
@@ -79,7 +84,7 @@ export class HUD {
     on('phone', ((p: { on: boolean }) => { this.call?.remove(); this.call = null; if (p.on) this.showCall(); }) as never);
     on('crash', (() => this.buzz([80, 40, 120])) as never);
   }
-  detach() { for (const f of this.off) f(); this.off = []; this.w = null; this.root.hidden = true; for (const x of [this.desk, this.tray, this.docs, this.call, this.live]) x?.remove(); this.desk = this.tray = this.docs = this.call = this.live = null; this.deskKey = ''; for (const b of this.bubbles) b.el.remove(); this.bubbles = []; this.banners = []; this.bannerT = 0; this.root.querySelectorAll('.banner,.pop').forEach((b) => b.remove()); this.root.classList.remove('busy', 'ride'); this.touch.reset(); this.runHeld = this.brakeHeld = this.steerL = this.steerR = false; }
+  detach() { for (const f of this.off) f(); this.off = []; this.w = null; this.sv?.dispose(); this.sv = null; this.root.hidden = true; for (const x of [this.desk, this.tray, this.docs, this.call, this.live]) x?.remove(); this.desk = this.tray = this.docs = this.call = this.live = null; this.deskKey = ''; for (const b of this.bubbles) b.el.remove(); this.bubbles = []; this.banners = []; this.bannerT = 0; $('#toasts').replaceChildren(); this.root.querySelectorAll('.banner,.pop').forEach((b) => b.remove()); this.root.classList.remove('busy', 'ride'); this.touch.reset(); this.runHeld = this.brakeHeld = this.steerL = this.steerR = false; }
   applySettings() { const s = this.cfg(); cls(this.root, 'left', s.left); this.map.hidden = !s.minimap; }
   keyboardMode(on: boolean) { cls(this.root, 'keys', on); }
 
@@ -89,26 +94,49 @@ export class HUD {
     el.style.transform = `translate(${clamp(p.x, 90, innerWidth - 90)}px,${clamp(p.y, 130, innerHeight - 120)}px)`; this.root.append(el); setTimeout(() => el.remove(), 1500);
   }
   banner(a: string, b: string, tone: string) { this.banners.push(() => { const el = h(`div.banner.${tone}`, {}, h('b', {}, a), b ? h('span', {}, b) : null); this.root.append(el); setTimeout(() => el.remove(), 3400); }); if (this.banners.length > 2) this.banners.splice(1, 1); }
-  say(v: Vehicle | null, cat: string) {
-    const w = this.w, l = lineFor(v, cat); if (!w || !l) return; const text = l[L()];
-    if (v && Math.hypot(v.x - w.officer.x, v.z - w.officer.z) > 45) return;
-    const old = this.bubbles.findIndex((b) => b.v === v); if (old >= 0) { this.bubbles[old].el.remove(); this.bubbles.splice(old, 1); }
+  private bubble(key: unknown, text: string, at: () => { x: number; y: number; z: number } | null, me = false) {
+    const old = this.bubbles.findIndex((b) => b.key === key); if (old >= 0) { this.bubbles[old].el.remove(); this.bubbles.splice(old, 1); }
     while (this.bubbles.length > 2) this.bubbles.shift()!.el.remove();
-    if (v) { const el = h('div.bubble', {}, text); el.style.transform = 'translate(-999px,0)'; this.root.append(el); this.bubbles.push({ el, v, gen: v.gen, t: 3.2 }); }
-    this.voice.say(text, v ? 0.75 + ((v.i * 37) % 10) * 0.09 : 1.4); if (['excuse', 'innocent', 'fakeAngry', 'docWrong', 'escaped'].includes(cat) || !v) { setText(this.e.subs, text); this.subT = 3; }
+    const el = h(`div.bubble${me ? '.me' : ''}`, {}, text); el.style.transform = 'translate(-999px,0)'; this.root.append(el); this.bubbles.push({ el, key, at, t: 3.2 });
+  }
+  say(v: Vehicle | null, cat: string, who?: string) {
+    const w = this.w; if (!w || (v && Math.hypot(v.x - w.officer.x, v.z - w.officer.z) > 45)) return; const l = lineFor(v, cat); if (!l) return; const text = l.text[L()], o = w.officer;
+    if (v) { const g = v.gen; this.bubble(v, text, () => (v.on && v.gen === g ? { x: v.x, y: v.spec.h + 0.5, z: v.z } : null)); } else if (who === 'officer') this.bubble('me', text, () => ({ x: o.x, y: 2.15, z: o.z }), true);
+    this.voice.speak(text, l.clip, { pitch: v ? 0.75 + ((v.i * 37) % 10) * 0.09 : 1.4, vol: v ? clamp(1.15 - Math.hypot(v.x - o.x, v.z - o.z) / 60, 0.45, 1) : 1 }); if (!w.sv ? !!l.clip : !v && who !== 'officer' || (!!v && !this.r.project(v.x, 1.5, v.z).ok)) { setText(this.e.subs, `${who === 'chief' ? (L() ? 'Control: ' : 'কন্ট্রোল: ') : ''}${text}`); this.subT = Math.max(2.6, (l.clip?.sec ?? 2) + 0.8); } if (!w.sv && (['excuse', 'innocent', 'fakeAngry', 'docWrong', 'escaped'].includes(cat) || !v)) { setText(this.e.subs, `${who === 'chief' ? (L() ? 'Control: ' : 'কন্ট্রোল: ') : ''}${text}`); this.subT = 3; }
+  }
+  /** Somebody on the pavement speaks up. */
+  private shout(id: number, cat: string) {
+    const w = this.w, l = lineFor(null, cat); if (!w || !l) return; const a = w.sv!.actors.list.find((x) => x.id === id), text = l.text[L()], d = a ? Math.hypot(a.x - w.officer.x, a.z - w.officer.z) : 8; if (d > 48) return;
+    if (a) this.bubble(a, text, () => (a.on ? { x: a.x, y: 2.15, z: a.z } : null)); const said = this.voice.speak(text, l.clip, { vol: clamp(1.15 - d / 55, 0.4, 1) }); if (!a || (said && !this.r.project(a.x, 1.5, a.z).ok)) { setText(this.e.subs, text); this.subT = Math.max(2.4, (l.clip?.sec ?? 2) + 0.7); }
+  }
+  private hint(k: string) { if (!this.teach || this.hints.has(k)) return; this.hints.add(k); this.banner(t(k), '', 'navy'); }
+  /** Reactions that only the survival season produces. */
+  private listen(w: World, on: (k: string, f: (p: never) => void) => void) {
+    const roll = (p: number, cat: string) => { if (Math.random() < p) this.say(null, cat, 'officer'); };
+    on('shout', ((p: { id: number; cat: string }) => this.shout(p.id, p.cat)) as never);
+    on('bank', ((p: { amount: number; note: string }) => { const el = h('div.sv-sms', {}, icon('bank', 26), h('div', {}, h('b', {}, L() ? `${money(p.amount)} received` : `${money(p.amount)} জমা হয়েছে`), h('span', {}, t(p.note)))); this.root.append(el); setTimeout(() => el.remove(), 3200); this.buzz([30, 40, 30]); }) as never);
+    on('beat', ((p: { id: string; n?: number }) => {
+      const B: Record<string, string> = { crime: 'red', vip: 'navy', bikeStolen: 'red', happy: 'green', vipBooked: 'green', shamBusted: 'green', combo: 'green', escaped: 'green', jobLow: 'red' }; if (B[p.id]) this.banner(t(`beat_${p.id}`), '', B[p.id]); else if (p.id === 'cup') toast(t('beat_cup'), 'good');
+      if (p.id === 'crime') this.hint('hint2'); if (p.id === 'crowd') { roll(1, 'oRun'); this.buzz([60, 40, 60]); } if (p.id === 'bikeStolen' || p.id === 'grab!') this.buzz([80, 40, 80]);
+    }) as never);
+    on('sound', ((p: { id: string }) => { if (p.id === 'hum') roll(1, 'oLook'); else if (p.id === 'snore') roll(1, 'oSleep'); else if (p.id === 'paper') roll(0.35, 'oDocs'); else if (p.id === 'whistle' && w.cases.target) roll(0.3, 'oStop'); }) as never);
+    on('toast', ((p: { key: string }) => { if (p.key.startsWith('cam_')) { this.hint('hint1'); roll(0.3, 'oCam'); } }) as never); on('power', (() => roll(0.6, 'oTea')) as never);
+    on('case', ((c: { fake: boolean }) => { this.sv?.hit(); if (!c.fake) roll(0.16, 'oCase'); }) as never); setTimeout(() => { if (this.w === w) this.hint('hint0'); }, 700);
   }
 
   // ------------------------------------------------------------- tea tray
   toggleTray() {
     const w = this.w; if (!w) return; if (this.tray) { this.tray.remove(); this.tray = null; return; } if (!w.engine.canPower()) return;
-    this.tray = h('div.tray', {}, ...POWERS.map((p) => h('button', { onclick: () => this.drink(p) }, icon(p, 38), pair(POWER_TEXT[p].n), h('small', {}, pair(POWER_TEXT[p].d))))); this.root.append(this.tray);
+    this.tray = h('div.tray', {}, ...this.snacks(w).map((p) => h('button', { onclick: () => this.drink(p) }, icon(p, 38), pair(POWER_TEXT[p].n), h('small', {}, pair(POWER_TEXT[p].d))))); this.root.append(this.tray);
   }
+  private snacks(w: World): readonly Power[] { return w.sv ? w.sv.menu.map((i) => POWERS[i]) : POWERS.slice(0, 8); }
   drink(p: Power) { this.lastPower = p; this.w?.send({ k: 'power', p }); this.tray?.remove(); this.tray = null; this.buzz(25); }
-  teaKey() { if (this.tray) this.drink(this.lastPower); else this.toggleTray(); }
-  digit(n: number) { if (this.docs && this.w) { this.w.send({ k: 'docpick', i: n <= 5 ? n - 1 : 5 }); return; } if (this.call && n <= 3) { this.w?.send({ k: 'phone', i: (n - 1) as 0 | 1 | 2 }); return; } if (this.tray && n <= 8) this.drink(POWERS[n - 1]); }
+  teaKey() { if (this.tray) this.drink(this.w && this.snacks(this.w).includes(this.lastPower) ? this.lastPower : this.w ? this.snacks(this.w)[0] : this.lastPower); else this.toggleTray(); }
+  digit(n: number) { if (this.docs && this.w) { this.w.send({ k: 'docpick', i: n <= 5 ? n - 1 : 5 }); return; } if (this.call && n <= 3) { this.w?.send({ k: 'phone', i: (n - 1) as 0 | 1 | 2 }); return; } if (this.tray && this.w) { const p = this.snacks(this.w)[n - 1]; if (p) this.drink(p); return; } this.sv?.digit(n); }
 
   // ------------------------------------------------------------- case desk
   private updateDesk(w: World) {
+    if (w.sv) return;
     const c = w.cases, v = c.focus ?? c.act?.v ?? null, show = !!v && !c.docs && !w.over; cls(this.root, 'busy', !!v || !!c.docs);
     if (!show || !v) { if (this.desk) { this.hold?.abort(); this.desk.remove(); this.desk = null; this.deskKey = ''; } return; }
     if (c.act) {
@@ -136,6 +164,7 @@ export class HUD {
   /** Keyboard shortcuts for the open desk. */
   key(a: string, down: boolean) {
     const w = this.w; if (!w) return; const f = w.cases.focus;
+    if (this.sv) { if (a === 'fake') this.sv.corrupt(down); else if (!down) return; else if (a === 'case') this.sv.lawful(); else if (a === 'baton') w.send({ k: 'baton' }); else if (a === 'interact') { if (this.docs) w.send({ k: 'docpick', i: 5 }); else if (f) w.send({ k: 'docs' }); else if (w.missions.nearGate() >= 0) w.send({ k: 'gate' }); } else if (a === 'release' && f) w.send({ k: 'release' }); return; }
     if (a === 'fake') { if (down) this.hold?.begin(); else this.hold?.abort(); return; } if (!down) return;
     if (a === 'interact') { if (this.docs) w.send({ k: 'docpick', i: 5 }); else if (f) w.send({ k: 'docs' }); else if (w.missions.nearGate() >= 0) w.send({ k: 'gate' }); }
     else if (a === 'case' && f) { const sel = this.picked; if (sel & ~(f.ev & f.off)) toast(t('pUnproved'), 'warn'); else w.send({ k: 'case', charges: sel }); }
@@ -153,24 +182,24 @@ export class HUD {
   // ------------------------------------------------------------- per frame
   frame(dt: number) {
     const w = this.w; if (!w) return;
-    for (let i = this.bubbles.length - 1; i >= 0; i--) { const b = this.bubbles[i]; b.t -= dt; if (b.t <= 0 || (b.v && (!b.v.on || b.v.gen !== b.gen))) { b.el.remove(); this.bubbles.splice(i, 1); continue; } if (b.v) { const p = this.r.project(b.v.x, b.v.spec.h + 0.5, b.v.z); b.el.style.transform = p.ok ? `translate(${clamp(p.x, 12, innerWidth - 235)}px,${clamp(p.y - 58, 96, innerHeight - 190)}px)` : 'translate(-999px,0)'; } }
+    for (let i = this.bubbles.length - 1; i >= 0; i--) { const b = this.bubbles[i]; b.t -= dt; if (b.t <= 0 || !b.at()) { b.el.remove(); this.bubbles.splice(i, 1); continue; } { const q = b.at()!, p = this.r.project(q.x, q.y, q.z); b.el.style.transform = p.ok ? `translate(${clamp(p.x, 12, innerWidth - 235)}px,${clamp(p.y - 58, 96, innerHeight - 190)}px)` : 'translate(-999px,0)'; } }
     if ((this.subT -= dt) < 0) setText(this.e.subs, '');
     if ((this.bannerT -= dt) <= 0 && this.banners.length) { this.banners.shift()!(); this.bannerT = 3.2; }
-    if (this.shown !== w.engine.score) { const d = w.engine.score - this.shown, s = Math.sign(d) * Math.max(Math.ceil(Math.abs(d) * Math.min(1, dt * 9)), 1); this.shown = Math.abs(s) >= Math.abs(d) ? w.engine.score : this.shown + s; setText(this.e.money.lastElementChild!, money(this.shown)); }
+    if (this.shown !== w.engine.score) { const d = w.engine.score - this.shown, s = Math.sign(d) * Math.max(Math.ceil(Math.abs(d) * Math.min(1, dt * 9)), 1); this.shown = Math.abs(s) >= Math.abs(d) ? w.engine.score : this.shown + s; setText(this.e.money.lastElementChild!, money(this.shown)); this.sv?.setScore(money(this.shown)); }
     if (this.docs && w.cases.docs) ($('.bar i', this.docs)).style.width = `${(w.cases.docs.t / 11) * 100}%`; if (this.call && w.cases.phone) ($('.bar i', this.call)).style.width = `${(w.cases.phone.t / 8) * 100}%`;
-    this.updateDesk(w); this.pointer(w);
+    this.updateDesk(w); this.sv?.frame(dt); this.pointer(w);
     if ((this.slow -= dt) > 0) return; this.slow = 0.09; this.tickSlow(w);
   }
   private tickSlow(w: World) {
     const e = this.e, en = w.engine, left = remainingSeconds(w.tick), ride = w.officer.mode === 'bike';
-    setText(e.time.children[1], clockText(left)); cls(e.time, 'low', left <= 30); setText(e.now, dayTime(minuteOfDay(w.shift, w.tick))); if (e.sun.dataset.s !== w.shift) { e.sun.dataset.s = w.shift; clear(e.sun).append(icon(w.shift === 'day' ? 'sun' : 'moon', 15)); }
-    if (left <= 10 && left > 0 && Math.ceil(left) !== Number(e.time.dataset.b)) { e.time.dataset.b = String(Math.ceil(left)); this.audio.play('tick'); }
+    if (!w.sv) { setText(e.time.children[1], clockText(left)); cls(e.time, 'low', left <= 30); } setText(e.now, dayTime(minuteOfDay(w.shift, w.tick))); if (e.sun.dataset.s !== w.shift) { e.sun.dataset.s = w.shift; clear(e.sun).append(icon(w.shift === 'day' ? 'sun' : 'moon', 15)); }
+    if (!w.sv && left <= 10 && left > 0 && Math.ceil(left) !== Number(e.time.dataset.b)) { e.time.dataset.b = String(Math.ceil(left)); this.audio.play('tick'); }
     cls(e.combo, 'none', en.streak === 0); cls(e.combo, 'hot', en.combo < 4 * TICK_RATE); const b = e.combo.querySelector('b')!; setText(b.firstChild as unknown as Element, `×${num(en.combinedMult())}`); setText(b.lastElementChild!, en.streak ? num(en.streak) : ''); e.combo.querySelectorAll('circle')[1].setAttribute('stroke-dashoffset', String(100 - (en.combo / COMBO_TICKS) * 100));
     ($('.liq', e.tea)).style.transform = `translateY(${(1 - en.tea / 100) * 50}px)`; cls(e.tea, 'full', en.canPower()); if (this.tray && !en.canPower()) { this.tray.remove(); this.tray = null; }
     const act = POWERS.filter((p) => en.until[p] > w.tick && POWER_TICKS[p] > 0).concat(en.shield ? ['porota'] : []), key = act.join(); if (e.pow.dataset.k !== key) { e.pow.dataset.k = key; clear(e.pow).append(...act.map((p) => h('div', {}, icon(p, 26), h('span'), h('i')))); }
     act.forEach((p, i) => { const el = e.pow.children[i], l = (en.until[p] - w.tick) / TICK_RATE; if (p === 'porota') { setText(el.children[1], '✓'); (el.children[2] as HTMLElement).style.width = '100%'; } else { setText(el.children[1], num(Math.ceil(l))); (el.children[2] as HTMLElement).style.width = `${((l * TICK_RATE) / POWER_TICKS[p]) * 100}%`; } });
     ($('.bar i', e.rep)).style.width = `${w.rep}%`; ($('.bar i', e.sus)).style.width = `${w.suspicion}%`; e.sus.hidden = w.suspicion < 1;
-    const n = w.press.nearest(), near = !!n && n.d < 62; e.press.hidden = !near; if (n && near) { const rec = w.press.watching(); cls(e.press, 'rec', rec); cls(e.press, 'on', n.van.rec && !rec); setText(e.press.children[1], rec ? t('hRec') : `${t('hPress')} ${num(Math.round(n.d))} ${L() ? 'm' : 'মি'}`); }
+    const n = w.press.nearest(), near = !w.sv && !!n && n.d < 62; e.press.hidden = !near; if (n && near) { const rec = w.press.watching(); cls(e.press, 'rec', rec); cls(e.press, 'on', n.van.rec && !rec); setText(e.press.children[1], rec ? t('hRec') : `${t('hPress')} ${num(Math.round(n.d))} ${L() ? 'm' : 'মি'}`); }
     const ch = w.chase, am = w.missions; e.chase.hidden = !ch.v && !am.active && !w.breakdown; const [hd, bar, hold] = [e.chase.children[0], e.chase.children[1].firstElementChild as HTMLElement, e.chase.children[2] as HTMLElement]; hold.hidden = !ch.engaged && !(w.breakdown && !am.active);
     if (am.active) { setText(hd.children[0], EVENT_TEXT.ambulance[L() * 2].split('!')[0]); setText(hd.children[1], num(Math.ceil(am.left))); bar.style.width = `${(am.left / 30) * 100}%`; }
     else if (ch.v) { setText(hd.children[0], `${ch.engaged ? t('hChase') : t('bBike')} • ${num(Math.round(ch.dist))} ${L() ? 'm' : 'মি'}`); setText(hd.children[1], num(Math.ceil(ch.left))); bar.style.width = `${(ch.left / ch.max) * 100}%`; (hold.firstElementChild as HTMLElement).style.width = `${ch.hold * 100}%`; }
@@ -184,6 +213,7 @@ export class HUD {
   private pointer(w: World) {
     const a = this.e.arrow, o = w.officer; let tx = 0, tz = 0, on = false, col = '#ef3340';
     if (w.chase.v) { tx = w.chase.v.x; tz = w.chase.v.z; on = true; if (!w.chase.engaged && o.mode === 'foot') { tx = w.bike.x; tz = w.bike.z; col = '#ffd23f'; } } else if (w.missions.amb) { tx = w.missions.amb.x; tz = w.missions.amb.z; on = true; col = '#4fc8ff'; } else if (w.bosses.v?.on) { tx = w.bosses.v.x; tz = w.bosses.v.z; on = true; } else if (w.breakdown) { tx = w.breakdown.x; tz = w.breakdown.z; on = true; col = '#12e07a'; }
+    if (w.sv) { const r = w.sv.crime.runner, bt = w.sv.crime.bike, br = w.sv.chaos.brakeless; if (bt?.st === 'ride') { tx = w.bike.x; tz = w.bike.z; on = true; col = '#ff2a50'; } else if (r && !w.chase.v) { tx = r.a.x; tz = r.a.z; on = true; col = '#ff2a50'; } else if (br && !w.chase.v) { tx = br.x; tz = br.z; on = true; col = '#ff7a1a'; } }
     if (!on) { if (a.style.display !== 'none') a.style.display = 'none'; return; }
     const p = this.r.project(tx, 1.2, tz), d = Math.hypot(tx - o.x, tz - o.z), rel = Math.atan2(tx - o.x, tz - o.z) - this.r.camera.yaw, W = innerWidth, H = innerHeight; if (p.ok && d < 60 && p.y > 90) { a.style.display = 'none'; return; }
     const sx = -Math.sin(rel), sy = -Math.cos(rel), k = Math.min((W / 2 - 74) / Math.max(0.01, Math.abs(sx)), (H / 2 - 92) / Math.max(0.01, Math.abs(sy))); a.style.display = 'grid'; a.style.color = col; a.style.transform = `translate(${W / 2 + sx * k}px,${H / 2 + sy * k}px)`; (a.firstElementChild as SVGElement).style.transform = `rotate(${Math.atan2(sx, -sy)}rad)`; setText(a.lastElementChild!, `${num(Math.round(d))} ${L() ? 'm' : 'মি'}`);
@@ -194,10 +224,10 @@ export class HUD {
     g.strokeStyle = '#7d8ea6'; g.lineCap = 'round'; for (const r of w.net.roads) { g.lineWidth = (r.hl + r.hr) * k; g.beginPath(); for (let i = 0; i < r.path.x.length; i += 2) { const a = X(r.path.x[i], r.path.z[i]), b = Y(r.path.x[i], r.path.z[i]); if (i) g.lineTo(a, b); else g.moveTo(a, b); } g.lineTo(X(r.path.x[r.path.x.length - 1], r.path.z[r.path.z.length - 1]), Y(r.path.x[r.path.x.length - 1], r.path.z[r.path.z.length - 1])); g.stroke(); }
     const dot = (x: number, z: number, r: number, f: string) => { let a = X(x, z), b = Y(x, z); const d = Math.hypot(a - S / 2, b - S / 2); if (d > S / 2 - 12 && r > 6) { a = S / 2 + ((a - S / 2) / d) * (S / 2 - 12); b = S / 2 + ((b - S / 2) / d) * (S / 2 - 12); } g.fillStyle = f; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill(); };
     for (const v of w.traffic.list) if (v.on) { const vis = v.ev & v.off && !v.done; if (v.boss < 0 && v.role !== 'news' && v.role !== 'ambulance') dot(v.x, v.z, vis ? 5 : 3.2, vis ? '#ffb400' : '#dfe7f2'); }
-    dot(w.bike.x, w.bike.z, 6, '#5fb0ff'); for (const n of w.press.vans) dot(n.v.x, n.v.z, 7, n.rec ? '#ff3344' : '#ffffff'); if (w.missions.amb) dot(w.missions.amb.x, w.missions.amb.z, 9, '#4fc8ff'); if (w.bosses.v?.on) dot(w.bosses.v.x, w.bosses.v.z, 9, '#ff2a50'); if (w.chase.v) dot(w.chase.v.x, w.chase.v.z, 9, '#ff2a50');
+    dot(w.bike.x, w.bike.z, 6, '#5fb0ff'); if (w.sv) { for (const a of w.sv.crowd.list) dot(a.x, a.z, 4, '#ff9a3a'); for (const n of w.sv.witnesses.list) if (n.kind !== 'under' && n.kind !== 'tv') dot(n.x, n.z, n.rec ? 6 : 4, n.rec ? '#ff3344' : '#ffffff'); const r = w.sv.crime.runner; if (r) dot(r.a.x, r.a.z, 9, '#ff2a50'); if (w.sv.vip.convoy?.cars[0]) dot(w.sv.vip.convoy.cars[0].v.x, w.sv.vip.convoy.cars[0].v.z, 8, '#ffd23f'); } for (const n of w.press.vans) dot(n.v.x, n.v.z, 7, n.rec ? '#ff3344' : '#ffffff'); if (w.missions.amb) dot(w.missions.amb.x, w.missions.amb.z, 9, '#4fc8ff'); if (w.bosses.v?.on) dot(w.bosses.v.x, w.bosses.v.z, 9, '#ff2a50'); if (w.chase.v) dot(w.chase.v.x, w.chase.v.z, 9, '#ff2a50');
     g.restore(); g.save(); g.translate(S / 2, S / 2); g.rotate(-(o.h - y)); g.fillStyle = '#ffd23f'; g.strokeStyle = '#10213a'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.stroke(); g.fill(); g.restore();
   }
 }
 import { plateNumber } from '../systems/DocumentSystem';
 const plateOf = (v: Vehicle) => plateNumber(v.plate);
-export function toast(text: string, tone = 'info') { const r = $('#toasts'), el = h(`div.toast.${tone}`, {}, text); r.append(el); while (r.children.length > 3) r.firstElementChild!.remove(); setTimeout(() => el.remove(), 2600); }
+export function toast(text: string, tone = 'info') { const r = $('#toasts'), el = h(`div.toast.${tone}`, {}, text); r.append(el); const max = document.querySelector('#hud.sv:not([hidden])') ? 1 : 3; while (r.children.length > max) r.firstElementChild!.remove(); setTimeout(() => el.remove(), 2600); }

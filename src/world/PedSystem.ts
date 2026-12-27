@@ -13,7 +13,7 @@ export class PedSystem {
   private add(kid: boolean, road = -1, s = -1) {
     const { rng, net } = this.w;
     const r = net.roads[road >= 0 ? road : rng.int(0, net.roads.length - 1)];
-    const p: Ped = { x: 0, z: 0, h: 0, px: 0, pz: 0, ph: 0, sp: rng.range(0.9, 1.6), road: r.i, side: rng.chance(0.5) ? 1 : -1, s: s >= 0 ? s : rng.range(r.s0 + 2, r.s1 - 2), dir: rng.chance(0.5) ? 1 : -1, off: rng.range(0.7, FOOT_W - 1.1), st: 'walk', t: rng.range(4, 30), look: rng.int(0, 63), kid, phase: rng.range(0, 6) };
+    const p: Ped = { x: 0, z: 0, h: 0, px: 0, pz: 0, ph: 0, sp: rng.range(0.9, 1.6), road: r.i, side: rng.chance(0.5) ? 1 : -1, s: s >= 0 ? s : rng.range(r.s0 + 2, r.s1 - 2), dir: rng.chance(0.5) ? 1 : -1, off: rng.range(0.7, FOOT_W - 1.1), st: 'walk', t: rng.range(4, 30), look: rng.int(0, 63), kid, phase: rng.range(0, 6), cam: 0, busy: false, hit: false };
     this.target(p, 0); p.x = q[0]; p.z = q[1]; p.h = q[2]; this.keep(p);
     this.list.push(p);
     return p;
@@ -37,6 +37,7 @@ export class PedSystem {
     const w = this.w, { rng } = w, rainy = w.rain > 0.3 ? 1.6 : 1;
     for (const p of this.list) {
       this.keep(p);
+      if (p.busy) continue;
       const r = w.net.roads[p.road];
       p.t -= dt;
       if (p.st === 'walk') {

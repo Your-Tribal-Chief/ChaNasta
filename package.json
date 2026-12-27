@@ -1,6 +1,6 @@
 {
   "name": "chanasta",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "চা-নাস্তা — a satirical 3D Bangladeshi traffic-duty arcade game for the browser",

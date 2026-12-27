@@ -22,26 +22,30 @@ export class Effects {
     this.rain.frustumCulled = false; this.rain.visible = false; this.group.add(this.rain);
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
     this.arrow = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.7, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xffd23f }));
-    this.marks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.2), new THREE.MeshBasicMaterial(), 24); this.marks.frustumCulled = false; this.marks.count = 0; this.marks.setColorAt(0, new THREE.Color());
+    this.marks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.2), new THREE.MeshBasicMaterial(), 40); this.marks.frustumCulled = false; this.marks.count = 0; this.marks.setColorAt(0, new THREE.Color());
     this.group.add(this.ring, this.arrow, this.marks);
     const fan = new THREE.CircleGeometry(1, 20, Math.PI / 2 - 0.66, 1.33).rotateX(-Math.PI / 2).rotateY(Math.PI);
-    for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(fan, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 })); m.visible = false; m.renderOrder = 2; this.cones.push(m); this.group.add(m); }
+    for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(fan, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 })); m.visible = false; m.renderOrder = 2; this.cones.push(m); this.group.add(m); }
   }
   private add(list: P[], cap: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, s: number, c: number, o: Partial<P> = {}) {
     if (list.length >= cap * this.scale) return;
     list.push({ x, y, z, vx, vy, vz, g: 0, life, max: life, s, grow: 0, spin: 0, r: Math.random() * 6, c: new THREE.Color(c), flat: false, ...o });
   }
   dust(x: number, z: number, c = 0xc8b89a) { const r = () => Math.random() - 0.5; this.add(this.A, 150, x + r() * 0.4, 0.2, z + r() * 0.4, r(), 0.5 + Math.random() * 0.5, r(), 0.8, 0.5, c, { grow: 1.6 }); }
+  /** little sleep puffs drifting off a very convincing nap */
+  doze(x: number, y: number, z: number) { this.add(this.A, 150, x, y, z, 0.25, 0.55, 0.05, 1.5, 0.12, 0x9fd8ff, { grow: 0.3 }); }
+  /** cartoon stars for a cartoon bonk */
+  stars(x: number, y: number, z: number) { const r = () => Math.random() - 0.5; for (let i = 0; i < 14; i++) this.add(this.B, 200, x, y, z, r() * 6, 1.5 + Math.random() * 3, r() * 6, 0.8, 0.15, i % 3 ? 0xffd23f : 0xffffff, { g: 9, spin: 10 }); }
   steam(x: number, y: number, z: number) { this.add(this.A, 150, x, y, z, 0.05, 0.42, 0.03, 1.9, 0.16, 0xffffff, { grow: 0.32 }); }
   splash(x: number, z: number) { const r = () => Math.random() - 0.5; for (let i = 0; i < 3; i++) this.add(this.A, 150, x, 0.15, z, r() * 3, 1.6 + Math.random(), r() * 3, 0.45, 0.22, 0xcfe4f2, { g: 6 }); }
   sparks(x: number, z: number) { const r = () => Math.random() - 0.5; for (let i = 0; i < 16; i++) this.add(this.B, 200, x, 0.6, z, r() * 9, 2 + Math.random() * 4, r() * 9, 0.6, 0.09, i % 2 ? 0xffd23f : 0xff7a2a, { g: 14, spin: 12 }); for (let i = 0; i < 6; i++) this.dust(x, z); }
   money(x: number, z: number, n: number) { const r = () => Math.random() - 0.5; for (let i = 0; i < n; i++) this.add(this.B, 200, x + r(), 1.4, z + r(), r() * 4, 3.4 + Math.random() * 2.6, r() * 4, 1.5, 0.24, [0x12b76a, 0x3fae74, 0xffd23f, 0xd96f9a][i % 4], { g: 6, spin: 7 }); }
   confetti(x: number, z: number) { const r = () => Math.random() - 0.5; for (let i = 0; i < 60; i++) this.add(this.B, 200, x + r() * 3, 3 + Math.random() * 2, z + r() * 3, r() * 3, 1 + Math.random() * 3, r() * 3, 2.4, 0.13, [0xef3340, 0xffd23f, 0x12b76a, 0x3a8ac0, 0xffffff][i % 5], { g: 3, spin: 9 }); }
-  setCone(i: number, on: boolean, x = 0, z = 0, yaw = 0, range = 1, sees = false, danger = false) { const m = this.cones[i]; if (!m) return; m.visible = on; if (!on) return; m.position.set(x, 0.07, z); m.rotation.y = yaw; m.scale.set(range, 1, range); const t = m.material as THREE.MeshBasicMaterial; t.color.setHex(danger ? 0xff1a2e : sees ? 0xff6a4a : 0xffffff); t.opacity = danger ? 0.34 : sees ? 0.22 : 0.12; }
+  setCone(i: number, on: boolean, x = 0, z = 0, yaw = 0, range = 1, sees = false, danger = false, wide = 1, y = 0.07) { const m = this.cones[i]; if (!m) return; m.visible = on; if (!on) return; m.position.set(x, y, z); m.rotation.y = yaw; m.scale.set(range * wide, 1, range); const t = m.material as THREE.MeshBasicMaterial; t.color.setHex(danger ? 0xff1a2e : sees ? 0xff6a4a : 0xffffff); t.opacity = danger ? 0.34 : sees ? 0.22 : 0.12; }
   target(on: boolean, x = 0, z = 0, len = 1, hgt = 1, chase = false, t = 0) { this.ring.visible = this.arrow.visible = on; if (!on) return; const c = chase ? 0xef3340 : 0xffd23f, s = len * 0.62 * (1 + Math.sin(t * 5) * 0.04); this.ring.position.set(x, 0.08, z); this.ring.scale.set(s, 1, s); this.arrow.position.set(x, hgt + 0.9 + Math.sin(t * 5) * 0.18, z); this.arrow.rotation.y = t * 2; (this.ring.material as THREE.MeshBasicMaterial).color.setHex(c); (this.arrow.material as THREE.MeshBasicMaterial).color.setHex(c); }
   private mk = 0; private col = new THREE.Color();
   beginMarks() { this.mk = 0; }
-  mark(x: number, y: number, z: number, c: number, t: number, s = 1) { if (this.mk >= 24) return; M.makeRotationY(t * 3).scale(S.set(s, s * 1.35, s)).setPosition(x, y + Math.sin(t * 4 + x) * 0.08, z); this.marks.setMatrixAt(this.mk, M); this.marks.setColorAt(this.mk++, this.col.setHex(c)); }
+  mark(x: number, y: number, z: number, c: number, t: number, s = 1) { if (this.mk >= 40) return; M.makeRotationY(t * 3).scale(S.set(s, s * 1.35, s)).setPosition(x, y + Math.sin(t * 4 + x) * 0.08, z); this.marks.setMatrixAt(this.mk, M); this.marks.setColorAt(this.mk++, this.col.setHex(c)); }
   endMarks() { this.marks.count = this.mk; this.marks.instanceMatrix.needsUpdate = true; if (this.marks.instanceColor) this.marks.instanceColor.needsUpdate = true; }
   /** Fake pools of light under the street lamps. */
   setLamps(p: [number, number, number][]) {

@@ -1,12 +1,18 @@
-import type { Mode } from '../../shared/rules';
+import { isSurvival, type Mode } from '../../shared/rules';
+import type { Outcome } from '../../shared/survival';
 import type { LedgerEvent } from '../../shared/scoring';
 import type { Slot } from '../data/achievements';
 
-export interface Pending { runId: string; score: number; ledger: LedgerEvent[]; until: number; mode: Mode }
+export interface Pending { runId: string; score: number; ledger: LedgerEvent[]; until: number; mode: Mode; /** absent on runs saved before the survival season */ version?: number; ticks?: number; outcome?: Outcome }
 export interface Profile {
-  v: 1; name: string; lifetime: number; shifts: number; best: Partial<Record<Mode, number>>; maps: string[]; achievements: string[]; gear: Record<Slot, string>; tutorial: boolean; pending: Pending[];
+  v: 1; name: string; lifetime: number; shifts: number; best: Partial<Record<Mode, number>>;
+  /** best single survival run per mode; season 1 bests stay untouched in `best` */
+  best2: Partial<Record<Mode, number>>; runs2: number; longest: number; seen2: boolean; maps: string[]; achievements: string[]; gear: Record<Slot, string>; tutorial: boolean; pending: Pending[];
 }
-export const freshProfile = (): Profile => ({ v: 1, name: '', lifetime: 0, shifts: 0, best: {}, maps: [], achievements: [], gear: { bike: 'classic', cap: 'navy', glasses: 'none', coat: 'none', whistle: 'classic', cup: 'white', book: 'yellow', cheer: 'confetti', badge: 'cup' }, tutorial: false, pending: [] });
+export const freshProfile = (): Profile => ({ v: 1, name: '', lifetime: 0, shifts: 0, best: {}, best2: {}, runs2: 0, longest: 0, seen2: false, maps: [], achievements: [], gear: { bike: 'classic', cap: 'navy', glasses: 'none', coat: 'none', whistle: 'classic', cup: 'white', book: 'yellow', cheer: 'confetti', badge: 'cup' }, tutorial: false, pending: [] });
+
+/** The best single run under the rules that mode uses today. Never a running total. */
+export const bestOf = (p: Profile, m: Mode) => (isSurvival(m) ? p.best2[m] : p.best[m]) ?? 0;
 
 const DB = 'chanasta', STORE = 'kv', KEY = 'profile', MIRROR = 'cn-profile';
 /**
@@ -24,7 +30,7 @@ export class ProfileStore {
     try { this.db = await this.open(); a = await this.get(); } catch { this.db = null; }
     try { const s = localStorage.getItem(MIRROR); b = s ? (JSON.parse(s) as Partial<Profile>) : null; } catch { if (!this.db) this.durable = false; }
     const p = [a, b].filter((x): x is Partial<Profile> => !!x && x.v === 1).sort((x, y) => (y.shifts ?? 0) - (x.shifts ?? 0) || (y.lifetime ?? 0) - (x.lifetime ?? 0))[0];
-    if (p) { const f = freshProfile(); this.profile = { ...f, ...p, gear: { ...f.gear, ...p.gear }, best: { ...p.best } }; }
+    if (p) { const f = freshProfile(); this.profile = { ...f, ...p, gear: { ...f.gear, ...p.gear }, best: { ...p.best }, best2: { ...p.best2 }, pending: Array.isArray(p.pending) ? p.pending : [] }; }
     try { void navigator.storage?.persist?.(); } catch { /* optional */ }
     return this.profile;
   }

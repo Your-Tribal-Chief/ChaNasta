@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOSSES, DUTY_TICKS, MAP_IDS, MODES, POWERS, bit, type OffenseId } from '../../shared/rules';
+import { BOSSES, DUTY_TICKS, LEGACY_MODES, MAP_IDS, POWERS, bit, type OffenseId } from '../../shared/rules';
 import { replayLedger } from '../../shared/scoring';
 import { DRIVER_LINE_COUNT, EXCUSES, LINES } from '../../src/data/dialogues';
 import { BOSS_OFFENSES } from '../../src/data/vehicles';
@@ -44,9 +44,9 @@ describe('content', () => {
   it('has at least 100 distinct driver lines', () => { const all = [...Object.values(EXCUSES), ...Object.values(LINES)].flat().map((l) => l[0]); expect(DRIVER_LINE_COUNT).toBeGreaterThanOrEqual(100); expect(new Set(all).size).toBe(all.length); expect(all.every((l) => /[\u0980-\u09ff]/.test(l))).toBe(true); });
   it('twelve maps with different, fully connected road layouts', () => { const sig = new Set<string>(); for (const id of MAP_IDS) { const { net, city } = mapParts(mapById(id)); sig.add(net.roads.map((r) => Math.round(r.path.len)).join()); expect(city.buildings.length, id).toBeGreaterThan(40); for (const a of net.nodes) for (const b of net.nodes) if (a !== b) expect(net.route(a.i, b.i), `${id} ${a.id}>${b.id}`).toBeGreaterThanOrEqual(0); for (const l of net.laneSegs) if (!net.nodes[l.to].gate) expect(l.next.length, id).toBeGreaterThan(0); } expect(sig.size).toBe(12); });
 });
-describe('full duties, played by a scripted player', () => {
-  for (const [i, map] of MAP_IDS.entries()) it(`${map} / ${MODES[i % 6]} / ${i % 2 ? 'night' : 'day'}`, () => {
-    const w = world({ map, mode: MODES[i % 6], shift: i % 2 ? 'night' : 'day', seed: 77 + i }), b = new Bot(w); let jam = 0, n = 0;
+describe('full classic duties, played by a scripted player', () => {
+  for (const [i, map] of MAP_IDS.entries()) it(`${map} / ${LEGACY_MODES[i % 2]} / ${i % 4 > 1 ? 'night' : 'day'}`, () => {
+    const w = world({ map, mode: LEGACY_MODES[i % 2], shift: i % 4 > 1 ? 'night' : 'day', seed: 77 + i }), b = new Bot(w); let jam = 0, n = 0;
     while (!w.over) { b.act(); w.step(); if (w.tick % 300 === 0) for (const v of w.traffic.list) if (v.on) { n++; if (v.blocked > 40) jam++; expect(Number.isFinite(v.x + v.z + v.sp)).toBe(true); } }
     expect(w.over).toBe('duty'); expect(w.tick).toBe(DUTY_TICKS); expect(w.engine.score).toBeGreaterThan(0); expect(replayLedger([...w.engine.ledger]).score).toBe(w.engine.score); expect(jam / n).toBeLessThan(0.08); expect(w.engine.powers.length).toBe(POWERS.length);
   }, 60_000);

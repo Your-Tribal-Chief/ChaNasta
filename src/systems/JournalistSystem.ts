@@ -25,7 +25,7 @@ export class JournalistSystem {
   captured() { return this.vans.some((n) => n.proof); }
   nearest() { let b: Van | null = null, bd = 1e9; for (const n of this.vans) { const d = this.dist(n); if (d < bd) { bd = d; b = n; } } return b ? { van: b, d: bd } : null; }
   private dist(n: Van) { const o = this.w.officer; return Math.hypot(n.v.x - o.x, n.v.z - o.z); }
-  watching() { return this.vans.some((n) => n.rec && n.sees); }
+  watching() { return this.w.sv ? this.w.sv.witnesses.watching() : this.vans.some((n) => n.rec && n.sees); }
 
   /** Test and scenario hook: put a van in a given pose. */
   add(v: Vehicle, st: PressState = 'patrol'): Van {
@@ -42,7 +42,7 @@ export class JournalistSystem {
 
   step(dt: number) {
     const w = this.w;
-    if ((this.spawnT -= dt) <= 0) {
+    if (!w.sv && (this.spawnT -= dt) <= 0) {
       this.spawnT = 7;
       if (this.vans.length < this.wanted) {
         const e = w.rng.pick(w.net.entries);
@@ -54,12 +54,12 @@ export class JournalistSystem {
       const n = this.vans[i];
       if (!n.v.on || n.v.gen !== n.gen) { this.vans.splice(i, 1); continue; }
       this.brain(n, dt); this.film(n, dt);
-      if (this.dist(n) < 40 && !this.encountered.has(n.gen * 200 + n.v.i)) { this.encountered.add(n.gen * 200 + n.v.i); w.stats.press++; w.emit('sound', { id: 'cameraNear' }); w.emit('toast', { key: 'pressNear', tone: 'warn' }); }
+      if (!w.sv && this.dist(n) < 40 && !this.encountered.has(n.gen * 200 + n.v.i)) { this.encountered.add(n.gen * 200 + n.v.i); w.stats.press++; w.emit('sound', { id: 'cameraNear' }); w.emit('toast', { key: 'pressNear', tone: 'warn' }); }
     }
   }
 
   private brain(n: Van, dt: number) {
-    const w = this.w, v = n.v, d = this.dist(n), scene = !!w.cases.focus || w.cases.act !== null || w.chase.engaged;
+    const w = this.w, v = n.v, d = this.dist(n), scene = !!w.cases.focus || !!w.sv?.act || w.cases.act !== null || w.chase.engaged;
     n.t += dt; n.sweep += dt;
     n.pyaw = n.yaw;
     const go = (st: PressState) => { n.st = st; n.t = 0; };

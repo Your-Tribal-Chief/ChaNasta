@@ -1,0 +1,256 @@
+# folder | category | priority | cooldown s | trigger | Bangla | English
+@ drivers excuse 5 6 a driver has been stopped
+ও মামা, আবার আমি? | Oh mama, me again?
+আর মানুষ পান নাই, বারবার শুধু আমারে ওপরে? কেনো? কেনো? | Nobody else around? Why always me? Why? Why?
+এত গাড়ির মধ্যে আমারটাই দেখলেন? | All these cars and you only saw mine?
+স্যার, একটু মানবিক হন! | Sir, be a little humane!
+আজকেও চা খাইতে হবে? | Tea again today?
+মামা, চায়ের দোকান খুলে ফেলেন! | Mama, just open a tea stall!
+আমার গাড়িরে কি আপনার পছন্দ? | Do you fancy my car or something?
+এইটা কী হইল ভাই? | What just happened, bro?
+এই দুনিয়ায় বিচার নাই? | Is there no justice in this world?
+স্যার, কালকেও তো দিলাম! | Sir, I paid yesterday too!
+মামা, আমারে মাফ কইরা দেন! | Mama, please forgive me!
+আমার কপালটাই একটা সিগন্যাল, সবসময় লাল! | My luck is a signal that is always red!
+স্যার, আমি তো আপনারে সালাম দিছিলাম! | But I even saluted you, sir!
+@ drivers stopping 5 8 a driver is pulling over
+থামতেছি, চিল্লায়েন না! | I am stopping, stop shouting!
+আমারে ডাকলেন, না পিছনেরটারে? | Me, or the one behind me?
+ব্রেক ধরছি মামা, দোয়া কইরেন! | Braking, mama, pray for me!
+@ drivers fakeAngry 5 4 an invented case was written
+গাড়ি বন্ধ, তাও স্পিডিং? | The engine is off and I am speeding?
+আমি তো গাড়িই চালাই নাই! | I was not even driving!
+হেলমেট পরছি, মামলা কিসের? | I am wearing a helmet, what case?
+স্যার, কাগজটা উল্টা ধরছেন! | Sir, you are holding it upside down!
+এইবার কিন্তু ভিডিও করমু! | Next time I am filming this!
+ক্যামেরা দেখছেন স্যার? | Seen the camera, sir?
+মামা, এইটা একটু বেশি হয়ে গেল! | Mama, that was a bit much!
+আপনি মানুষটা খুবই ইন্টারেস্টিং! | You are a very interesting person!
+আমার ছায়ার নামেও মামলা দিবেন? | Will you book my shadow too?
+পার্কিংয়ে দাঁড়ায় ছিলাম, রেড লাইট পাইলেন কই? | I was parked. Where did you find a red light?
+@ drivers bribe 5 5 a driver offers tea money
+এই নেন স্যার, গরম গরম! | Here you go sir, nice and hot!
+চায়ের সাথে দুইটা সিঙ্গারাও খাইয়েন! | Have two singaras with the tea!
+স্যার, ভাংতি আছে? | Sir, got any change?
+আমারটাও কি চায়ের বিল? | Is mine a tea bill too?
+স্যার, মোবাইলে দিলে হবে? | Can I send it by phone, sir?
+ঝামেলা না করি, চা খান! | Let us skip the trouble, have tea!
+পকেটে যা আছে, সব আপনার দোয়ায়! | Whatever is in the pocket, by your blessing!
+@ drivers more 5 3 haggling worked
+মামা, একটু কম রাখেন! | Mama, a little discount!
+এত টাকায় তো বিরিয়ানি হয়! | That much buys a biryani!
+আচ্ছা আচ্ছা, আরেকটু দিতেছি! | Fine, fine, a bit more then!
+আজকের কামাই মনে হয় ভালো! | Good earnings today, I see!
+@ drivers nomore 5 3 the driver will not go higher
+এর বেশি দিলে আমারেই ভিক্ষা করতে হবে! | Any more and I will be begging!
+শেষ দাম মামা, একদম ফিক্সড! | Final price, mama, fixed!
+বাজার করতে বের হইছিলাম স্যার! | I only came out to buy groceries, sir!
+@ drivers refuse 5 4 the driver refuses to pay
+টাকা দিমু না, মামলা দেন! | I will not pay, write the case!
+আমার সব ঠিক, চা নিজের টাকায় খান! | I am clean, buy your own tea!
+নিয়মে আসেন স্যার, নিয়মে! | Go by the book, sir, by the book!
+@ drivers calls 5 5 the driver phones somebody important
+দাঁড়ান, একটা ফোন দেই! | Hold on, let me make one call!
+মামার মামারে ডাকতেছি! | I am calling mama's mama!
+@ drivers protest 5 5 the driver starts a scene
+ভাইসব, দেখেন সবাই! | Brothers, everyone look here!
+চা খাওয়ার দাম কত, শুনেন সবাই! | Everyone listen to what his tea costs!
+@ journalists reveal 2 6 the driver was filming all along
+স্যার, আমি কিন্তু সাংবাদিক! | Sir, I happen to be a journalist!
+পুরাটা রেকর্ড হইছে, ধন্যবাদ! | All recorded, thank you!
+@ drivers bribed 5 5 money changed hands
+স্যার, রশিদ দিবেন না? | No receipt, sir?
+হিসাব বরাবর, আমি গেলাম! | We are even, I am off!
+চা কিন্তু চিনি কম খাইয়েন! | Go easy on the sugar in that tea!
+@ journalists under 5 8 an undercover reporter behaves oddly
+স্যার, সরাসরি বলেন কত লাগবে? | Sir, say it clearly, how much?
+আপনার নামটা একটু জোরে বলেন তো! | Say your name a little louder, please!
+টাকাটা কোন খাতে নিচ্ছেন, স্যার? | Under which head are you taking this, sir?
+@ vip vip 4 6 a black convoy is stopped
+উপর থেকে কথা বলা আছে! | It has been arranged from above!
+আমাদের গাড়ি থামাইছেন? | You stopped our car?
+আপনার ট্রান্সফার লাগবে? | Do you need a transfer?
+স্যার ঘুমাইতেছেন, গাড়ি চালান! | Sir is asleep, let the car go!
+এইটা স্পেশাল গাড়ি! | This is a special car!
+পরে চা খাইয়েন! | You will get your tea later!
+জ্যাম আমাদের জন্য না, আপনাদের জন্য! | Jams are for you people, not for us!
+@ vip vipReal 4 6 a real VIP was called a fake
+নকল? কালকে আপনার বদলি আসল! | Fake? Your transfer tomorrow is real!
+চশমা বদলান, নাইলে থানা বদলাবেন! | Change your glasses or change your station!
+@ vip chiefVip 3 6 the chief heard about the VIP case
+উপর থেকে ফোন আসছে! | There is a call from above!
+বান্দরবানে পাহাড় কেমন লাগে আপনার? | How do you like the hills of Bandarban?
+@ officer fooled 4 6 a fake VIP got away with it
+পতাকাটা তো স্টেশনারি দোকানের ছিল! | That flag came from a stationery shop!
+আমারে বোকা বানাইয়া গেল! | He made a fool of me!
+@ drivers abbu 5 8 an influential father is mentioned
+আমার আব্বুরে চিনেন? | Do you know who my father is?
+আব্বু মিটিংয়ে, নাইলে দেখতেন! | Father is in a meeting, or you would see!
+@ drivers bluffed 5 6 the famous father does not exist
+আব্বু আসলে গ্রামে থাকে স্যার! | Father actually lives in the village, sir!
+আচ্ছা, আব্বুরে বলার দরকার নাই! | Okay, no need to tell father!
+@ criminals crook 4 3 a thief is running
+ধরতে পারলে ধরেন! | Catch me if you can!
+মামা পিছনে! | Mama is behind me!
+আমি কিছু করি নাই! | I did nothing!
+এইটা আমার নিজের মোবাইল! | This is my own phone!
+ওরে, বাইক নিয়া আইছে! | Oh no, he brought the bike!
+আমি জগিং করি, পুলিশ ক্যান? | I am jogging, why the police?
+জুতাটা খুইলা গেছে, একটু দাঁড়ান! | My shoe came off, wait a second!
+@ criminals grabbed 4 4 a thief is caught
+ভাই, আগে কথা শোনেন! | Brother, listen to me first!
+আমারে কেউ বাঁচান! | Somebody save me!
+মোবাইলটা রাস্তায় পাইছি, ফেরত দিতে যাইতেছিলাম! | I found it on the road and was returning it!
+অর্ধেক আপনার, অর্ধেক আমার? | Half for you, half for me?
+আজকেই প্রথম স্যার, কসম! | First time ever, sir, I swear!
+@ criminals don 4 8 the neighbourhood don drives through
+এই এলাকায় আমার কথাই সিগন্যাল! | In this area my word is the signal!
+সরেন সরেন, বড় ভাই আসতেছে! | Move, move, big brother is coming!
+@ public v_phone 4 4 a phone was snatched
+আমার মোবাইল! ধরেন ওরে! | My phone! Catch him!
+নতুন ফোন, কিস্তি এখনো বাকি! | New phone, the instalments are still running!
+@ public v_pocket 4 4 a pocket was picked
+আমার মানিব্যাগ গেল কই? | Where did my wallet go?
+পকেটমার! ওই যে, ওই দিকে! | Pickpocket! There, that way!
+@ public v_bag 4 4 a bag was snatched
+আমার ব্যাগ! আমার ব্যাগ! | My bag! My bag!
+ব্যাগে টিফিন আছে, ধরেন! | My lunch is in that bag, stop him!
+@ public v_extort 4 4 a shopkeeper is being squeezed
+চাঁদা চায়, মামা কিছু করেন! | He wants protection money, mama, do something!
+চা বেচি, ব্যাংক না ভাই! | I sell tea, brother, I am not a bank!
+@ public v_moto 4 4 a motorcycle was stolen
+আমার বাইক নিয়া গেল! | He took my bike!
+তালা দিছিলাম, তাও গেল! | I even locked it, and it is gone!
+@ public v_car 4 4 a car was stolen
+আমার গাড়ি! এক মিনিট নামছিলাম! | My car! I got out for one minute!
+@ public thanks 5 5 property returned to its owner
+আল্লাহ আপনার ভালো করুক, মামা! | God bless you, mama!
+এই তো আসল পুলিশ! | Now that is a real policeman!
+আপনার জন্য আজকে চা ফ্রি! | Your tea is free today!
+@ public betrayed 4 4 the thief was let go for money
+ওরে ছাইড়া দিলেন? টাকা খাইয়া? | You let him go? For money?
+আমি সব দেখছি, সব ভিডিও করমু! | I saw everything and I will film it all!
+@ journalists press 2 4 a journalist starts recording
+দর্শক, আপনারা সরাসরি দেখছেন! | Viewers, you are watching live!
+ক্যামেরা একটু সামনে নেন! | Move the camera a bit forward!
+স্যার, দুইটা কথা বলবেন? | Sir, a couple of words?
+ভিডিও কিন্তু হয়ে গেছে! | We already have the video!
+এই দৃশ্য দেখার জন্য প্রস্তুত ছিলেন? | Were you ready for this scene?
+আপনার বক্তব্য কী? | What is your statement?
+এইমাত্র পাওয়া সংবাদ! | This just in!
+@ journalists interview 5 6 a reporter wants an interview
+মামা, ক্যামেরার দিকে তাকান! | Mama, look into the camera!
+চা-নাস্তার বাজেট কত, স্যার? | What is the tea budget, sir?
+@ creators creator 2 4 a content creator starts filming
+গাইজ, আজকে কী দেখলাম! | Guys, you will not believe this!
+লাইভে সবাই জয়েন করেন! | Everyone join the live!
+ভাই, ভিডিওটা শেয়ার করেন! | Bro, share this video!
+এইটা কিন্তু ভাইরাল হবে! | This one is going viral!
+এক মিনিট, ক্যামেরা অন করি! | One minute, let me turn the camera on!
+কমেন্টে জানান কে দোষী! | Tell me in the comments who is guilty!
+কনটেন্ট পাইয়া গেছি! | I have found my content!
+আজকের ভিডিও একদম আগুন! | Today's video is pure fire!
+ফুচকা রিভিউ পরে, আগে মামা! | Phuchka review later, mama first!
+@ public civ 2 4 a passer-by raises a phone
+ভিডিও করেন ভাই! | Film it, brother!
+আরে ভাই, এইটা কী দেখলাম! | Whoa, what did I just see!
+দাঁড়ান, ভালো কইরা জুম করি! | Wait, let me zoom in properly!
+আজকে কিন্তু খবর আছে! | There will be news today!
+@ public chase 2 3 the crowd is running after the officer
+ধর ধর ধর! | Get him, get him!
+মামা পালাইতেছে! | Mama is running away!
+ভাই, দৌড় দেন! | Run, brother!
+লোকজন ডাকেন! | Call more people!
+@ public protest 4 4 people gather and complain
+সবাই একটু সাইড দেন! | Everyone make some room!
+চায়ের দোকান কই? | Where is the tea stall?
+বিচার চাই, সাথে চা চাই! | We want justice, and tea with it!
+আপনার নাম কী, ব্যাজ নম্বর কত? | What is your name and badge number?
+@ public grumble 6 9 people start muttering
+এই মামার ভাব দেখছেন? | Did you see his attitude?
+সকাল থেইকা খালি কামাই! | Nothing but earning since morning!
+রাস্তার চেয়ে পকেট বেশি পরিষ্কার! | He cleans pockets better than roads!
+@ public bonked 4 3 somebody got a cartoon bonk
+ও মা গো, তারা দেখি! | Oh my, I see stars!
+মাথায় তো আলু উইঠা গেল! | I am growing a potato on my head!
+@ public teabill 5 6 the tea seller wants his money
+মামা, সাত কাপ চায়ের বিল বাকি! | Mama, you owe me for seven cups!
+@ public paid 5 6 the tab is settled
+আহা, এই তো ভদ্রলোক! | Ah, a true gentleman!
+@ public unpaid 5 6 the tab is not settled
+সবাই শুনেন, পুলিশ চা খাইয়া টাকা দেয় না! | Everyone hear this, he drinks and never pays!
+@ drivers autos 4 5 auto drivers block the road
+অটো চলব, মামলা চলব না! | Autos will run, cases will not!
+চার্জ শেষ, রাস্তাও শেষ! | No charge left, no road left!
+@ drivers brakes 3 6 a vehicle has lost its brakes
+ব্রেক নাই! সবাই সরেন! | No brakes! Everybody move!
+@ public seniorAngry 3 5 the inspector saw something
+এইটা কী হইতেছে এইখানে? | What is going on here?
+@ public seniorHappy 3 5 the inspector is pleased
+সাবাশ! এইভাবেই ডিউটি করতে হয়! | Bravo! That is how duty is done!
+@ officer senior 3 6 an inspection is announced
+কন্ট্রোল থেকে বলছি, স্যার পরিদর্শনে আসছেন! | Control here, the boss is coming to inspect!
+@ officer chief 3 8 the job is in danger
+কন্ট্রোল বলছি, আপনার চাকরি কিন্তু ঝুলতেছে! | Control here, your job is hanging by a thread!
+উপরে রিপোর্ট যাইতেছে, কাজ দেখান! | A report is going up, show some work!
+@ officer idle 3 8 nothing has happened for a while
+হ্যালো মামা, ঘুমান নাকি? | Hello mama, are you asleep?
+দাঁড়ায় থাকলে বেতন হয় না, কাজ করেন! | Standing still earns no salary, get to work!
+@ officer arrested 4 4 a criminal was arrested
+এইবার ধরা খাইছেন! | Got you this time!
+চলেন মামা, থানার চা ভালো! | Come along, the station tea is good!
+@ officer mybike 3 6 the police motorcycle is stolen
+অ্যাই, আমার বাইক! | Hey, my bike!
+পুলিশের বাইক চুরি? সাহস কত! | Stealing a police bike? The nerve!
+@ officer bikeGone 4 6 the motorcycle is gone for good
+বাইক গেল, এখন কারে কমু? | The bike is gone, who do I even report it to?
+@ officer picked 4 6 the officer's own pocket was picked
+আমার পকেট! পুলিশের পকেট! | My pocket! A policeman's pocket!
+@ officer again 4 6 the released thief came back
+এইটা তো ওই লোক! ওরেই তো ছাড়ছিলাম! | It is that man! The one I let go!
+@ officer oStop 6 7 the officer signals a vehicle
+এই যে ভাই, সাইড করেন! | You there, pull over!
+যাবেন কই মামা? | Where are you off to, mama?
+দাঁড়ান দাঁড়ান, এত তাড়া কিসের? | Stop, stop, what is the hurry?
+@ officer oDocs 6 8 papers are checked
+কাগজ দেখান! | Show me the papers!
+লাইসেন্সটা একটু দেখি তো! | Let me see that license!
+@ officer oCase 6 9 an honest case is written
+এইটা ডিউটি, ব্যবসা না! | This is duty, not business!
+নিয়ম সবার জন্য সমান! | The rules are the same for everyone!
+আজকের টার্গেট পূরণ! | Today's target is met!
+@ officer oLook 6 5 looking the other way
+আমি কিছু দেখি নাই! | I saw nothing!
+আকাশটা আজকে কী সুন্দর! | What a lovely sky today!
+@ officer oSleep 6 5 pretending to sleep
+ভাই, আমার একটু ঘুম পাইছে! | Brother, I am feeling sleepy!
+@ officer oTea 6 7 a snack is chosen
+চা খাওয়ার সময় হইছে! | It is tea time!
+আহা, এক চুমুকে দুনিয়া ঠান্ডা! | Ah, one sip and the world calms down!
+@ officer oCam 2 8 a camera has started recording
+ক্যামেরা আবার কই থেইকা আসলো? | Where did that camera come from?
+@ officer oRun 4 8 the crowd is coming
+ভাইসব, আমি তো চা খাইতেছিলাম! | Brothers, I was only having tea!
+@ gameover go_press 1 0 caught by a journalist
+মামা, আপনারে টিভিতে দেখাইতেছে! | Mama, you are on television!
+এইবার কিন্তু শেষ! | That is the end of it!
+@ gameover go_creator 1 0 caught by a creator
+ভাইরাল হইয়া গেছেন! | You have gone viral!
+এক ঘণ্টায় দশ লাখ ভিউ, মামা! | A million views in an hour, mama!
+@ gameover go_civ 1 0 caught by an ordinary phone
+পাড়ার গ্রুপে সবার আগে আপনি! | You are top of the neighbourhood group!
+@ gameover go_under 1 0 caught by an undercover reporter
+চায়ের দাওয়াতটা আসলে ইন্টারভিউ ছিল! | That tea invitation was an interview!
+@ gameover go_drone 1 0 caught by a drone
+উপরে তাকান নাই মামা, ড্রোন ছিল! | You never looked up, mama, there was a drone!
+@ gameover go_crowd 1 0 surrounded by the crowd
+সব কাম শেষ! | It is all over!
+জনগণের হাতে চা, আপনার হাতে জবাব! | The people hold tea, you hold the answers!
+@ gameover go_job 1 0 suspended from the job
+চাকরির খবর কী? | So, how is the job?
+চাকরিটা মনে হয় গেল! | I think the job is gone!
+@ gameover go_any 1 0 any ending
+চা ঠান্ডা হয়ে গেল! | The tea has gone cold!
+এক কাপ চায়ের জন্য এত কিছু! | All this for one cup of tea!
+@ gameover go_best 1 0 a new personal best
+নতুন রেকর্ড! মামা, আপনি তো আগুন! | A new record! Mama, you are on fire!

@@ -1,5 +1,5 @@
 import {
-  BONUSES, BOSSES, BREAKS, CHASE_GRACE_TICKS, COMBO_TICKS, DUTY_TICKS, FAKE_MAX, FAKE_MIN, FAKE_STEP, LIMITS,
+  LEGACY_POWERS, BONUSES, BOSSES, BREAKS, CHASE_GRACE_TICKS, COMBO_TICKS, DUTY_TICKS, FAKE_MAX, FAKE_MIN, FAKE_STEP, LIMITS,
   MAX_COMBINED_MULT, OFFENSES, PENALTIES, POWERS, POWER_TICKS, TEA_FULL, TEA_GAIN, streakMult,
   type BonusId, type BreakId, type PenaltyId, type Power,
 } from './rules.js';
@@ -31,7 +31,9 @@ export class ScoreEngine {
   shield = false;
   chasing = false;
   grace = CHASE_GRACE_TICKS;
-  until: Record<Power, number> = { rong: 0, dudh: 0, biscuit: 0, singara: 0, biryani: 0, lebu: 0, porota: 0, malai: 0 };
+  until: Record<Power, number> = { rong: 0, dudh: 0, biscuit: 0, singara: 0, biryani: 0, lebu: 0, porota: 0, malai: 0, ada: 0, chini: 0, tong: 0, somucha: 0, freebis: 0 };
+  /** length of the combo window in ticks */
+  protected window = COMBO_TICKS;
   readonly ledger: LedgerEvent[] = [];
   cases = 0;
   fakes = 0;
@@ -43,7 +45,7 @@ export class ScoreEngine {
   powers = POWERS.map(() => 0);
   bonuses = BONUSES.map(() => 0);
   penalties = PENALTIES.map(() => 0);
-  private lastCase = -1e9;
+  protected lastCase = -1e9;
   /** Called when the combo timer runs out (UI hook; not part of the scoring). */
   onExpire: ((shielded: boolean) => void) | null = null;
 
@@ -66,17 +68,17 @@ export class ScoreEngine {
   }
 
   /** Returns true when the streak actually broke, false when a porota protected it. */
-  private breakStreak(): boolean {
+  protected breakStreak(): boolean {
     if (this.streak === 0) return false;
-    if (this.shield) { this.shield = false; this.combo = COMBO_TICKS; return false; }
+    if (this.shield) { this.shield = false; this.combo = this.window; return false; }
     this.streak = 0;
     this.combo = 0;
     return true;
   }
 
-  powerMult() { return this.until.biryani > this.t ? 3 : this.until.rong > this.t ? 2 : 1; }
+  powerMult(): number { return this.until.biryani > this.t ? 3 : this.until.rong > this.t ? 2 : 1; }
   combinedMult(streak = this.streak) { return Math.min(MAX_COMBINED_MULT, streakMult(streak) * this.powerMult()); }
-  private addTea(n: number) { this.tea = Math.min(TEA_FULL, this.tea + n); }
+  protected addTea(n: number) { this.tea = Math.min(TEA_FULL, this.tea + n); }
 
   apply(ev: LedgerEvent): ApplyResult {
     const [tick, kind, a, b = 0] = ev;
@@ -144,7 +146,7 @@ export class ScoreEngine {
       }
       case 'P': {
         const p = POWERS[a];
-        if (!p || this.tea < TEA_FULL) throw new Error('power without tea');
+        if (!p || a >= LEGACY_POWERS || this.tea < TEA_FULL) throw new Error('power without tea');
         this.tea = 0;
         this.powers[a]++;
         if (p === 'porota') this.shield = true;

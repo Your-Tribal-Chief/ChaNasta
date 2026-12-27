@@ -8,6 +8,7 @@ try {
   // Automated tests get a handle; production builds contain no debug hook at all.
   if (import.meta.env.DEV || import.meta.env.MODE === 'e2e') (window as unknown as { __cn: Game }).__cn = g;
   if (import.meta.env.MODE === 'e2e') void import('../tests/helpers/bot').then((m) => ((window as unknown as { __Bot: unknown }).__Bot = m.Bot));
+  if (import.meta.env.MODE === 'e2e') void import('../tests/helpers/survivalBot').then((m) => ((window as unknown as { __SBot: unknown }).__SBot = m.SurvivalBot));
   void g.boot().then(() => { boot.classList.add('gone'); setTimeout(() => boot.remove(), 500); });
 } catch (e) { console.error(e); setLang('bn'); boot.textContent = t('noGl'); boot.style.cssText += 'padding:24px;text-align:center;font-size:19px'; }
 

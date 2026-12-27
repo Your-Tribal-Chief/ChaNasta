@@ -9,6 +9,10 @@ export class CameraController {
   yaw = 0; pitch = 0.2; mode: CamMode = 0;
   private pos = new THREE.Vector3(); private look = new THREE.Vector3(); private dragT = 0; private shakeA = 0; private lift = 0; private init = false; private bossT = 0; private pan = 0; private tilt = 0; private swing = 0; leftHanded = false;
   private p = { x: 0, z: 0 }; shakeOn = true; reduced = false;
+  /** held: glance over the shoulder */
+  back = false; private backK = 0; private homeT = 0;
+  /** Swing round behind the officer and level the view. */
+  recenter() { this.homeT = 0.6; this.dragT = 0; }
   drag(dx: number, dy: number) { this.yaw = wrap(this.yaw - dx * 0.0052); this.pitch = clamp(this.pitch + dy * 0.0035, -0.05, 0.95); this.dragT = 2.2; }
   shake(a: number) { if (this.shakeOn && !this.reduced) this.shakeA = Math.min(1, this.shakeA + a); }
   bossPeek() { if (!this.reduced) this.bossT = 1.3; }
@@ -16,6 +20,8 @@ export class CameraController {
 
   update(w: World, dt: number, x: number, z: number, h: number, moving: boolean, portrait: boolean) {
     const c = this.cam, o = w.officer, bike = o.mode === 'bike', f = w.cases.focus;
+    if (this.homeT > 0) { this.homeT -= dt; this.yaw += wrap(h - this.yaw) * damp(9, dt); this.pitch += (0.2 - this.pitch) * damp(9, dt); }
+    this.backK += ((this.back ? 1 : 0) - this.backK) * damp(14, dt); const yaw = this.yaw + Math.PI * (this.backK < 0.01 ? 0 : this.backK > 0.99 ? 1 : this.backK);
     this.dragT -= dt; this.shakeA = Math.max(0, this.shakeA - dt * 2.2); this.bossT = Math.max(0, this.bossT - dt);
     if (bike) { if (this.dragT <= 0) this.yaw += wrap(h - this.yaw) * damp(4.2, dt); }
     else if (moving && this.dragT <= 0) this.yaw += wrap(h - this.yaw) * damp(Math.cos(h - this.yaw) < -0.5 ? 0.15 : 0.9, dt);
@@ -23,8 +29,9 @@ export class CameraController {
     if (this.mode === 1) { dist *= 0.62; height = 1.75; } else if (this.mode === 2) { dist *= 1.6; height = 9.5; }
     if (portrait) { fov += 12; dist *= 1.12; }
     if (f && !bike) { dist = 5.4; height = 2.4; side = 1.1; fov -= 4; }
+    const crowd = w.sv?.crowd.chasing, run = !bike && o.sp > 4.2; if (crowd) { dist += 1.5; height += 0.5; fov += 5; } if (run && !this.reduced) fov += 4;
     if (this.bossT > 0) fov += Math.sin((this.bossT / 1.3) * Math.PI) * 9;
-    const cp = Math.cos(this.pitch * 0.8), px = x - Math.sin(this.yaw) * dist * cp + Math.cos(this.yaw) * side, pz = z - Math.cos(this.yaw) * dist * cp - Math.sin(this.yaw) * side;
+    const cp = Math.cos(this.pitch * 0.8), px = x - Math.sin(yaw) * dist * cp + Math.cos(yaw) * side, pz = z - Math.cos(yaw) * dist * cp - Math.sin(yaw) * side;
     this.p.x = px; this.p.z = pz; w.net.confine(this.p, 2.1);
     // back against a wall: swing round to the open side while standing still, and look from higher up meanwhile
     const room = Math.hypot(this.p.x - x, this.p.z - z);
@@ -36,7 +43,7 @@ export class CameraController {
     const k = this.init ? damp(bike ? 11 : 9, dt) : 1; this.init = true;
     this.pos.x += (this.p.x - this.pos.x) * k; this.pos.y += (py - this.pos.y) * k; this.pos.z += (this.p.z - this.pos.z) * k;
     const ahead = bike ? 3.5 : 0.8;
-    this.look.set(x + Math.sin(this.yaw) * ahead, aimY, z + Math.cos(this.yaw) * ahead);
+    this.look.set(x + Math.sin(yaw) * ahead, aimY, z + Math.cos(yaw) * ahead);
     if (f && !bike) this.look.set(lerp(x, f.x, 0.3), 1.35, lerp(z, f.z, 0.3));
     c.position.copy(this.pos);
     if (this.shakeA > 0) { const s = this.shakeA * this.shakeA * 0.35; c.position.x += (Math.random() - 0.5) * s; c.position.y += (Math.random() - 0.5) * s; c.position.z += (Math.random() - 0.5) * s; }

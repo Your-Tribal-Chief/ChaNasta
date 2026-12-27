@@ -20,6 +20,8 @@ export class TrafficSystem {
   /** global speed factor (rain, fog, rush) */
   flow = 1;
   overloadBias = 1;
+  /** survival fills the street with more to find */
+  sin = 1;
   private spawnT = 0;
   private frame = 0;
   private ringLoad = 0;
@@ -36,7 +38,7 @@ export class TrafficSystem {
     for (let i = 0; i < MAX; i++) this.list.push({
       i, on: false, gen: 0, type: 'sedan', spec: SPECS.sedan, boss: -1, per: 'lawful', role: '', seg: dummy, s: 0, dir: 1, lat: 0, latTo: 0, sp: 0, acc: 0,
       x: 0, z: 0, h: 0, y: 0, px: 0, pz: 0, ph: 0, py: 0, next: null, goal: -1, mode: 'drive', modeT: 0, off: 0, ev: 0, docsSeen: false, done: false, caseN: 0, parts: 0, color: 0, name: 0, plate: 0,
-      brake: false, ind: 0, roll: 0, steer: 0, blocked: 0, laneCd: 0, hold: 0, svc: 0, fastT: 0, footT: 0, yieldT: 0, blockAmb: 0, runRed: false, share: 0, stopReqT: 0, away: 0, life: 0, cruise: 8,
+      brake: false, ind: 0, roll: 0, steer: 0, blocked: 0, laneCd: 0, hold: 0, svc: 0, fastT: 0, footT: 0, yieldT: 0, blockAmb: 0, runRed: false, share: 0, stopReqT: 0, away: 0, life: 0, cruise: 8, curb: -1, crim: -1, under: false, sham: false,
     });
   }
   get target() { return Math.min(MAX - 16, Math.round(this.w.def.traffic * this.density)); }
@@ -74,14 +76,14 @@ export class TrafficSystem {
     if (v.per === 'wrongway' && !o.dir) v.per = 'lawful'; // only spawns that really face the wrong way keep the label
     v.sp = 0; v.acc = 0; v.y = v.py = 0; v.mode = 'drive'; v.modeT = 0; v.off = 0; v.ev = 0; v.docsSeen = false; v.done = false; v.caseN = 0;
     v.color = rng.int(0, 63); v.name = rng.int(0, 63); v.plate = rng.int(0, 63);
-    v.brake = false; v.ind = 0; v.roll = 0; v.steer = 0; v.blocked = 0; v.laneCd = rng.range(1, 4); v.hold = 0; v.svc = rng.range(8, 26); v.fastT = 0; v.footT = 0; v.yieldT = 0; v.blockAmb = 0; v.share = 0; v.stopReqT = 0; v.away = 0; v.life = 0; v.runRed = false;
+    v.brake = false; v.ind = 0; v.roll = 0; v.steer = 0; v.blocked = 0; v.laneCd = rng.range(1, 4); v.hold = 0; v.svc = rng.range(8, 26); v.fastT = 0; v.footT = 0; v.yieldT = 0; v.blockAmb = 0; v.share = 0; v.stopReqT = 0; v.away = 0; v.life = 0; v.runRed = false; v.curb = -1; v.crim = -1; v.under = false; v.sham = false;
     const p = PERSONA[v.per];
     v.cruise = v.spec.v * p.speed * rng.range(0.92, 1.1);
     v.parts = PART.plate | PART.hair | PART.belt;
     if (rng.chance(0.55)) v.parts |= PART.pax;
     if (v.spec.bike) { v.parts |= PART.helmet; v.parts &= ~PART.hair; if (rng.chance(0.3) && v.type === 'moto') v.parts |= PART.rider2; }
     if (!o.clean && !v.role && v.boss < 0) for (const k in v.spec.off) {
-      let pr = (v.spec.off[k as OffenseId] ?? 0) * p.off;
+      let pr = (v.spec.off[k as OffenseId] ?? 0) * p.off * this.sin;
       if (k === 'OVERLOAD') pr *= this.overloadBias;
       if (rng.chance(pr)) this.offend(v, k as OffenseId, false);
     }
@@ -134,7 +136,7 @@ export class TrafficSystem {
       }
     }
     const gate = net.nodes[node].gate;
-    if (gate) { v.next = v.mode === 'flee' || v.role === 'news' || v.role === 'ambulance' ? opts[0] : null; return; }
+    if (gate) { v.next = v.mode === 'flee' || v.role === 'news' || v.role === 'vlogger' || v.role === 'runaway' || v.role === 'ambulance' ? opts[0] : null; return; }
     let pool = opts.filter((c) => c.turn !== 'U');
     if (v.mode === 'flee' || v.boss >= 0) { const inner = pool.filter((c) => !net.nodes[c.next[0].to].gate); if (inner.length) pool = inner; }
     const u = opts.find((c) => c.turn === 'U');
@@ -215,9 +217,9 @@ export class TrafficSystem {
     v.life += dt; v.modeT += dt; v.laneCd -= dt;
     if (v.yieldT > 0) v.yieldT -= dt;
     if (v.share > 0) v.share -= dt;
-    const flee = v.mode === 'flee', fast = flee || v.role === 'ambulance' || v.role === 'racer';
+    const flee = v.mode === 'flee', fast = flee || v.role === 'ambulance' || v.role === 'racer' || v.role === 'runaway';
     let v0 = flee ? v.spec.top : v.cruise * this.flow;
-    if (v.role === 'racer') v0 = v.spec.top;
+    if (v.role === 'racer' || v.role === 'runaway') v0 = v.spec.top * (v.role === 'runaway' ? 0.8 : 1);
     if (!fast && v.boss < 0) v0 = Math.min(v0, seg.limit * (v.per === 'reckless' ? 1.5 : v.per === 'aggressive' ? 1.2 : 1));
     else if (seg.conn) v0 = Math.min(v0, seg.limit * 1.5);
     if (w.rain > 0.3) v0 *= 0.82;
@@ -229,7 +231,8 @@ export class TrafficSystem {
     if (v.mode === 'pull') {
       this.pullOver(v);
       const inPlace = !seg.conn && (seg.lane === 0 || v.dir < 0) && Math.abs(v.lat - v.latTo) < 0.35;
-      v0 = inPlace || v.modeT > 4 ? 0 : Math.min(v0, 4.5);
+      if (v.curb >= 0 && !seg.conn && v.dir > 0 && v.curb > v.s - 0.6 && v.modeT < 7) { const left = Math.max(0, v.curb - v.s); v0 = left < 0.7 && Math.abs(v.lat - v.latTo) < 0.9 ? 0 : Math.max(1.4, Math.min(v0, Math.sqrt(2 * 3.4 * left))); } // rolls up to where it was waved
+      else v0 = inPlace || v.modeT > 4 ? 0 : Math.min(v0, 4.5);
       if (v.sp < 0.15 && (v0 === 0 || v.modeT > 5)) this.settle(v);
     } else if (v.mode === 'stopped' || v.mode === 'parked') v0 = 0;
     else if (!seg.conn) {
@@ -303,7 +306,7 @@ export class TrafficSystem {
       const left = seg.len - v.s - hl - 0.6, st = w.signals.state(seg.to, seg.app);
       if (left > -1 && left < look + 8) {
         const canStop = left > (v.sp * v.sp) / 9;
-        const dodge = flee || w.net.nodes[seg.to].ring || v.role === 'racer' || (v.runRed && !w.signals.failed && !w.signals.controlled(seg.to)) || v.role === 'vip' || v.boss >= 0;
+        const dodge = flee || w.net.nodes[seg.to].ring || v.role === 'racer' || v.role === 'runaway' || (v.runRed && !w.signals.failed && !w.signals.controlled(seg.to)) || v.role === 'vip' || v.boss >= 0;
         if ((st === 2 && !dodge) || (st === 1 && canStop && !dodge)) { held = true; see(left, 0, null); }
         else if (!flee && v.next?.conn) {
           const ex = v.next.next[0];
@@ -425,7 +428,7 @@ export class TrafficSystem {
 
   private pullOver(v: Vehicle) {
     const seg = v.seg;
-    if (seg.conn) return;
+    if (seg.conn) { v.curb = -1; return; }
     if (seg.left && v.dir > 0) { if (v.laneCd <= 0 && !this.tryLane(v, seg.left, true)) v.laneCd = 0.3; if (v.seg === seg) return; v.laneCd = 0.4; }
     v.latTo = v.seg.w / 2 - v.spec.w / 2 + 0.45;
   }
@@ -434,7 +437,7 @@ export class TrafficSystem {
     if (v.away === -1) { v.mode = 'parked'; v.away = 0; this.offend(v, 'PARKING'); } else { v.mode = 'stopped'; v.away = 0; this.w.onStopped(v); }
   }
   /** Let a stopped or parked vehicle go. */
-  release(v: Vehicle) { v.mode = 'drive'; v.modeT = 0; v.stopReqT = 0; v.away = 0; v.laneCd = 1; v.share = 0; v.latTo = this.home(v); if (!v.next) this.plan(v); }
+  release(v: Vehicle) { v.curb = -1; v.mode = 'drive'; v.modeT = 0; v.stopReqT = 0; v.away = 0; v.laneCd = 1; v.share = 0; v.latTo = this.home(v); if (!v.next) this.plan(v); }
   remove(v: Vehicle) { v.on = false; this.w.onVehicleGone(v); }
 
   private move(v: Vehicle, dt: number) {
@@ -458,7 +461,7 @@ export class TrafficSystem {
   private crossOver(v: Vehicle): void {
     const w = this.w, seg = v.seg, nx = v.next, over = v.dir > 0 ? v.s - seg.len : -v.s;
     if (!nx) {
-      if (v.role === 'news' || v.role === 'ambulance' || v.mode === 'flee') { this.plan(v); if (v.next) return this.crossOver(v); }
+      if (v.role === 'news' || v.role === 'vlogger' || v.role === 'runaway' || v.role === 'ambulance' || v.mode === 'flee') { this.plan(v); if (v.next) return this.crossOver(v); }
       return this.remove(v);
     }
     if (!seg.conn && v.dir > 0 && !v.role && w.signals.state(seg.to, seg.app) === 2 && !w.signals.failed && !w.signals.controlled(seg.to)) this.offend(v, 'REDLIGHT');

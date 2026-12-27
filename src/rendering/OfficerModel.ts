@@ -20,7 +20,7 @@ type Pose = Partial<Record<J, [number, number, number]>> & { y?: number; z?: num
 export class OfficerModel {
   readonly root = new THREE.Group();
   private j = {} as Record<J, THREE.Group>;
-  private props = {} as Record<'ticket' | 'book' | 'pen' | 'cup' | 'snack' | 'doc' | 'whistle' | 'phone' | 'stamp', THREE.Mesh>;
+  private props = {} as Record<'ticket' | 'book' | 'pen' | 'cup' | 'snack' | 'doc' | 'whistle' | 'phone' | 'stamp' | 'cash' | 'baton', THREE.Mesh>;
   private brows: THREE.Mesh[] = []; private lids: THREE.Mesh[] = []; private mouth!: THREE.Mesh; private cheeks!: THREE.Mesh; private sweat!: THREE.Mesh;
   private y = 0; private phase = 0; private blink = 2; private t = 0; private meshes: THREE.Mesh[] = [];
 
@@ -76,6 +76,8 @@ export class OfficerModel {
     this.props.pen = hand('foreR', (g) => g.cyl(0.011, 0.17, 0, -0.03, 0.03, { c: 0x1a4aa8, rx: 0.5 }, 5)); this.props.stamp = hand('foreR', (g) => { g.cyl(0.03, 0.1, 0, 0, 0, { c: 0x6b3a1c }, 7); g.box(0.1, 0.03, 0.08, 0, -0.06, 0, { c: 0xef3340 }); });
     this.props.ticket = hand('foreR', (g) => { g.box(0.13, 0.22, 0.008, 0, -0.08, 0.03, { c: 0xfff2d5 }); g.box(0.1, 0.02, 0.012, 0, -0.02, 0.03, { c: 0xef3340 }); }); this.props.doc = hand('foreR', (g) => { g.box(0.17, 0.23, 0.01, 0.04, -0.05, 0.04, { c: 0xdff2e4 }); g.box(0.06, 0.07, 0.014, 0, 0, 0.04, { c: 0x5a7a9a }); });
     this.props.cup = hand('foreR', (g) => { g.cyl(0.045, 0.08, 0, 0, 0.05, { c: cupC }, 9, 1.25); g.torus(0.025, 0.008, 0.07, 0, 0.05, { c: cupC }); g.cyl(0.05, 0.01, 0, 0.036, 0.05, { c: 0xa65324 }, 9); }); this.props.snack = hand('foreR', (g) => g.cone(0.07, 0.11, 0, 0, 0.05, { c: 0xd8943a }, 3)); this.props.whistle = hand('foreR', (g) => { g.cyl(0.03, 0.04, 0, -0.02, 0.05, { c: 0xe8eef2, rz: Math.PI / 2 }, 8); g.box(0.03, 0.025, 0.07, 0, -0.005, 0.09, { c: 0xe8eef2 }); });
+    this.props.cash = hand('foreR', (g) => { for (let i = 0; i < 4; i++) g.box(0.17, 0.09, 0.006, 0.01 * i, -0.02 + i * 0.012, 0.03 + i * 0.012, { c: [0x12b76a, 0x3fae74, 0xd96f9a, 0x8ac46a][i], rz: i * 0.13 - 0.2 }); });
+    this.props.baton = hand('foreR', (g) => { g.cyl(0.035, 0.62, 0, -0.02, 0.32, { c: 0xffd23f, rx: Math.PI / 2 }, 8, 1.5); for (const z of [0.2, 0.42]) g.cyl(0.05, 0.06, 0, -0.02, z, { c: 0xef3340, rx: Math.PI / 2 }, 8); g.ball(0.075, 0, -0.02, 0.64, { c: 0xef3340 }); }); // a foam bat, frankly
     this.props.phone = hand('foreL', (g) => { g.box(0.075, 0.16, 0.015, 0, 0, 0.03, { c: BLACK }); g.box(0.062, 0.13, 0.017, 0, 0, 0.032, { c: 0x5fe0ff }); });
   }
 
@@ -91,7 +93,7 @@ export class OfficerModel {
     const o = w.officer, J = this.j, act = o.act, k = o.actLen ? 1 - o.actT / o.actLen : 0;
     this.t += dt; this.blink -= dt; if (this.blink < -0.12) this.blink = 1.5 + Math.random() * 3;
     const t = this.t; let p: Pose = {}, rate = 13; this.root.visible = true;
-    let brow = 0, tilt = 0.12, mw = 1, mh = 0.55, red = 0, sweat = false; const lid = this.blink < 0 ? 1 : 0;
+    let brow = 0, tilt = 0.12, mw = 1, mh = 0.55, red = 0, sweat = false, lid = this.blink < 0 ? 1 : 0;
     this.show(null);
     const riding = !!visibleBikeLean;
     if (riding) {
@@ -122,10 +124,22 @@ export class OfficerModel {
         case 'wave': p.armR = [-2.5, 0, -0.35 + Math.sin(t * 14) * 0.35]; p.foreR = [-0.4, 0, 0]; mw = 1.6; mh = 0.8; brow = 0.02; break;
         case 'celebrate': { const c = Math.abs(Math.sin(t * 7)); p.y = c * 0.22; p.armL = [-2.75, 0, 0.35]; p.armR = [-2.75, 0, -0.35]; p.foreL = [-0.3 - c * 0.4, 0, 0]; p.foreR = [-0.3 - c * 0.4, 0, 0]; p.legL = [-0.3 * c, 0, 0.12]; p.legR = [0.2 * c, 0, -0.12]; p.head = [-0.2, Math.sin(t * 3.5) * 0.3, 0]; p.torso = [0, Math.sin(t * 3.5) * 0.25, 0]; mw = 1.9; mh = 1.8; brow = 0.03; tilt = -0.12; break; }
         case 'shame': p.armL = [-1.7, 0, -0.35]; p.foreL = [-1.75, 0, -0.5]; p.armR = [-1.7, 0, 0.35]; p.foreR = [-1.75, 0, 0.5]; p.head = [0.42, Math.sin(t * 9) * 0.12, 0]; p.torso = [0.2, 0, 0]; red = 1; sweat = true; tilt = -0.55; brow = 0.03; mw = 0.7; mh = 1.6; break;
+        case 'ask': p.armR = [-0.95, 0, 0.1]; p.foreR = [-0.75 + Math.sin(t * 16) * 0.16, 0, 0.1]; p.head = [0.05, 0, 0.2]; brow = 0.035; tilt = -0.15; mw = 1.5; mh = 0.5; break;
+        case 'take': { this.show(k > 0.55 ? 'cash' : null); const s = Math.sin(t * 5.5); p.armR = [-0.8, 0, 0.05]; p.foreR = [k > 0.55 ? -1.55 : -0.5, 0, k > 0.55 ? 0.7 : 0.05]; p.armL = [0.2, 0, 0.25]; p.head = [0.04, s * 0.85, 0]; p.torso = [0.06, s * 0.12, 0]; brow = 0.02; tilt = -0.15; mw = 1.4; sweat = true; rate = 16; break; }
+        case 'pocket': this.show(k < 0.5 ? 'cash' : null); p.armR = [k < 0.5 ? -0.6 : 0.15, 0, k < 0.5 ? 0.35 : -0.2]; p.foreR = [k < 0.5 ? -1.7 : -1.1, 0, 0.5]; p.head = [-0.08, Math.sin(k * 9) * 0.3, 0]; brow = 0.02; mw = 1.7; mh = 0.5; tilt = -0.1; break;
+        case 'count': this.show('cash'); p.armR = [-0.75, 0, 0.3]; p.foreR = [-1.4 + Math.sin(t * 26) * 0.1, 0, 0.35]; p.armL = [-0.75, 0, -0.3]; p.foreL = [-1.4, 0, -0.35 + Math.sin(t * 26) * 0.14]; p.head = [0.35, 0, 0]; mw = 1.7; mh = 0.6; brow = 0.02; break;
+        case 'lookaway': p.head = [-0.28, 1.05 + Math.sin(t * 2.2) * 0.12, 0]; p.armL = [0.35, 0, 0.1]; p.foreL = [-0.6, 0, -1.1]; p.armR = [0.35, 0, -0.1]; p.foreR = [-0.6, 0, 1.1]; p.torso = [-0.05, 0.25, 0]; p.y = Math.sin(t * 6) * 0.01; brow = 0.035; tilt = -0.1; mw = 0.45; mh = 0.9; break;
+        case 'sleep': { const b = Math.sin(t * 2.7); p.head = [0.5 + b * 0.05, 0.12, 0.3]; p.torso = [0.12 + b * 0.025, 0, 0.05]; p.armL = [-0.4, 0, -0.45]; p.foreL = [-1.6, 0, -0.5]; p.armR = [-0.4, 0, 0.45]; p.foreR = [-1.6, 0, 0.5]; lid = 1; mh = 0.9 + b * 0.9; mw = 0.8; tilt = -0.2; rate = 7; break; }
+        case 'wake': p.y = Math.sin(Math.min(1, k * 2.4) * Math.PI) * 0.18; p.head = [-0.2, Math.sin(k * 14) * 0.5, 0]; p.armL = [-0.5, 0, 0.9]; p.armR = [-2.3, 0, -0.1]; p.foreR = [-1.3, 0, 0.5]; brow = 0.045; tilt = -0.3; mh = 2; rate = 22; break;
+        case 'baton': this.show('baton'); { const s = k < 0.4 ? k / 0.4 : 1 - (k - 0.4) / 0.6; p.armR = [k < 0.4 ? -2.7 * s : -2.7 + (1 - s) * 2.2, 0, -0.15]; p.foreR = [k < 0.4 ? -0.9 : -0.15, 0, 0]; p.torso = [k < 0.4 ? -0.15 : 0.28, 0, 0]; p.armL = [-0.5, 0, 0.7]; } red = 1; tilt = 0.5; mh = 1.8; mw = 1.3; rate = 30; break;
+        case 'grab': p.armL = [-1.35, 0, -0.25]; p.armR = [-1.35, 0, 0.25]; p.foreL = [-0.35, 0, 0]; p.foreR = [-0.35, 0, 0]; p.torso = [0.3, 0, 0]; tilt = 0.45; mh = 1.7; rate = 24; break;
+        case 'panic': case 'mobbed': { const s = Math.sin(t * 17); p.armL = [-2.6 + s * 0.2, 0, 0.5]; p.armR = [-2.6 - s * 0.2, 0, -0.5]; p.foreL = [-0.7, 0, 0]; p.foreR = [-0.7, 0, 0]; p.head = [-0.12, s * 0.35, 0]; p.y = Math.abs(s) * 0.09; p.legL = [s * 0.35, 0, 0.05]; p.legR = [-s * 0.35, 0, -0.05]; brow = 0.045; tilt = -0.45; mh = 2.1; mw = 1.2; sweat = true; rate = 22; break; }
+        case 'suspended': p.head = [0.2 + Math.sin(t * 1.4) * 0.03, 0, 0.06]; p.torso = [0.22, 0, 0]; p.armL = [0.05, 0, 0.05]; p.armR = [0.05, 0, -0.05]; p.foreL = [-0.12, 0, 0]; p.foreR = [-0.12, 0, 0]; brow = 0.02; tilt = -0.55; mw = 0.9; mh = 0.35; rate = 5; break;
         case 'point': p.armR = [-1.5, 0, -0.1]; break;
         default:
           if (phone) { this.show('phone'); p.armL = [-1.15, 0, 0.35]; p.foreL = [-2.15, 0, -0.35]; p.head = [0.05, 0.1, -0.18]; brow = 0.03; tilt = -0.35; sweat = true; mh = 1.1; }
-          else if (press && o.sp < 0.3) { const n = w.press.nearest(); if (n) p.head = [0, Math.max(-1.1, Math.min(1.1, wrap(Math.atan2(n.van.v.x - x, n.van.v.z - z) - h))), 0]; p.armR = [-2.5, 0, 0.55]; p.foreR = [-1.2, 0, 0.8]; brow = 0.035; tilt = -0.3; mh = 1.7; mw = 0.8; sweat = true; }
+          else if (w.sv?.crowd.chasing && o.sp > 0.3) { p.head = [-0.1, Math.sin(t * 3) * 0.7, 0]; sweat = true; brow = 0.04; tilt = -0.35; mh = 1.8; }
+          else if (press && o.sp < 0.3) { const T = w.sv?.witnesses.threat()?.n, v = w.press.nearest()?.van.v, n = T ?? v; if (n) p.head = [0, Math.max(-1.1, Math.min(1.1, wrap(Math.atan2(n.x - x, n.z - z) - h))), 0]; p.armR = [-2.5, 0, 0.55]; p.foreR = [-1.2, 0, 0.8]; brow = 0.035; tilt = -0.3; mh = 1.7; mw = 0.8; sweat = true; }
       }
       if (o.stumble > 0) { p.torso = [0.5, 0, Math.sin(t * 20) * 0.2]; p.armL = [-1.5, 0, 1]; p.armR = [-1.5, 0, -1]; mh = 2; }
     }

@@ -18,7 +18,7 @@ export class MissionSystem {
 
   start(): boolean {
     const w = this.w, net = w.net, o = w.officer;
-    if (this.amb || w.engine.bonuses[1] >= 5) return false;
+    if (this.amb || (!w.sv && w.engine.bonuses[1] >= 5)) return false;
     // choose an entry whose route to a far junction passes close to the player
     let best: { e: number; to: number; cost: number; len: number } | null = null;
     for (const g of net.gates) {
@@ -104,9 +104,9 @@ export class MissionSystem {
     this.amb = null;
     if (a.on && a.gen === this.gen) { a.goal = w.net.gates.reduce((b, g) => (Math.hypot(g.x - a.x, g.z - a.z) < Math.hypot(b.x - a.x, b.z - a.z) ? g : b)).i; if (a.dir > 0) w.traffic.plan(a); }
     if (win) {
-      this.won++; const r = w.engine.bonus(w.tick, 'ambulance');
+      this.won++; w.sv?.good(12, 16, 14); const r = w.engine.bonus(w.tick, 'ambulance');
       w.addRep(12); w.emit('mission', { phase: 'win' }); w.emit('sound', { id: 'success' });
       if (r) w.emit('pop', { text: 'ambulanceWin', delta: r.delta, tone: 'gold' });
-    } else { this.lost++; w.addRep(-8); w.emit('mission', { phase: 'fail' }); w.emit('sound', { id: 'fail' }); }
+    } else { this.lost++; w.sv?.trust(-5); w.addRep(-8); w.emit('mission', { phase: 'fail' }); w.emit('sound', { id: 'fail' }); }
   }
 }
