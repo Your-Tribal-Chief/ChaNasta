@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>চা-নাস্তা</title>
+    <meta name="description" content="চা-নাস্তা: ঢাকার রাস্তায় ৮ মিনিটের ট্রাফিক ডিউটি। মামলা যত, চা-নাস্তা তত!" />
+    <meta name="theme-color" content="#10213a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="চা-নাস্তা" />
+    <meta property="og:title" content="চা-নাস্তা" />
+    <meta property="og:description" content="মামলা যত, চা-নাস্তা তত! ঢাকার রাস্তায় ৮ মিনিটের ট্রাফিক ডিউটি।" />
+    <meta property="og:type" content="website" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <style>html,body{margin:0;height:100%;background:#10213a}#boot{position:fixed;inset:0;display:grid;place-items:center;color:#ffd23f;font:700 28px system-ui,sans-serif;z-index:99;transition:opacity .4s}#boot.gone{opacity:0;pointer-events:none}</style>
+  </head>
+  <body data-scene="boot">
+    <canvas id="view" aria-label="চা-নাস্তা"></canvas>
+    <div id="hud" hidden></div>
+    <div id="ui"></div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="boot">চা-নাস্তা</div>
+    <noscript>এই গেম চালাতে JavaScript লাগবে।</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
