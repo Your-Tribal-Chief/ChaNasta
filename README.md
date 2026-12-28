@@ -8,9 +8,10 @@ Play it: <https://chanashta.vercel.app>
 
 It runs in the browser on phones, tablets and computers, in Bangla (default) or English. Every person, organisation and taka in it is invented. The money is game points.
 
-- [CHANGELOG.md](CHANGELOG.md): what changed in version 2
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version
 - [FEATURE_STATUS.md](FEATURE_STATUS.md): every requested feature and its real state
 - [TEST_REPORT.md](TEST_REPORT.md) and [BALANCE_REPORT.md](BALANCE_REPORT.md): what was tested and measured, and what was not
+- [REGRESSION_CHECKLIST.md](REGRESSION_CHECKLIST.md): bugs found in 2.0, their causes, and the test that guards each fix
 - [AUDIO_ASSETS.md](AUDIO_ASSETS.md): how the voices were made, and how to add your own
 - [DEPLOYMENT.md](DEPLOYMENT.md): Vercel and Upstash, step by step in Bangla
 
@@ -35,7 +36,7 @@ The old eight-minute game is still there as "ক্লাসিক ৮ মিন
 | **মামলা**: book, arrest, stop a convoy | F | red button |
 | **চা-নাস্তা**: tea money or a fake case. Hold; let go to cancel | hold G | hold the brown button |
 | **ধাওয়া**: get on, get off or call the bike | R | blue button |
-| Size of a fake case, or an answer | 1 to 4 | tap |
+| Size of a fake case, or an answer | 1 to 4; hold for a crooked answer | tap; hold for a crooked answer |
 | Papers / let go | E / X | on the card |
 | Baton | B | appears when somebody is close |
 | Tea and snacks | T | tea cup |
@@ -43,7 +44,9 @@ The old eight-minute game is still there as "ক্লাসিক ৮ মিন
 | Camera: look back / centre / distance | hold V / Z / C | drag, or the round target button |
 | Pause | Esc | pause button |
 
-Keys can be changed in Settings. There is a left-handed layout.
+While a question, papers or a phone call is open, the other buttons are put away and only the answers work.
+
+Keys can be changed in Settings. There is a left-handed layout, and a quiet screen with fewer pop-ups.
 
 ## Technology
 
@@ -63,7 +66,7 @@ npx playwright install chromium
 npm run test:e2e   # browser tests, builds first
 ```
 
-`npx tsx scripts/balance.ts 2 900` plays survival with nine scripted habits on every map and prints the balance figures. `npx tsx scripts/sim-report.ts classic` does the same for the old mode.
+`npx tsx scripts/balance.ts 2 900` plays survival with nine scripted habits on every map and prints the balance figures. `npx tsx scripts/sim-report.ts classic` does the same for the old mode. `npx tsx scripts/ranked-check.ts` sends simulated runs through the real server code into a temporary local Redis and compares the board with what was played. It never touches a remote database.
 
 ## Environment
 
@@ -90,6 +93,7 @@ Import the repository into Vercel and deploy; `vercel.json` holds the settings. 
 - `POST /api/score` receives a short list of scoring events. The server replays it with the same rules module the game uses ([`shared/survival.ts`](shared/survival.ts), or [`shared/scoring.ts`](shared/scoring.ts) for the old modes) and accepts only an exact match within the limits and the real elapsed time. A survival run must also end with one valid ending.
 - Version 2 has its own boards (`cn:lb:v2:…`). The version 1 boards were not changed or deleted and can still be opened as "সিজন ১".
 - A friend challenge made from a ranked run is stored by the server and shown as verified. Any other challenge link is labelled as unchecked.
+- The board shows everybody first and asks who you are second. Rank and list come from one reading. A run that could not be sent is kept on the device, tried again, and listed with the reason.
 - Rankings are separate per mode. Days reset at midnight in Dhaka and weeks on Friday, by key name, with no cron job.
 
 A game that runs in the browser cannot be made cheat-proof. These checks stop impossible, repeated and edited scores, not a determined cheat who fakes a plausible run.

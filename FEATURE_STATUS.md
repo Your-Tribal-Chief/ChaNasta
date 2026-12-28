@@ -1,6 +1,6 @@
 # Feature status
 
-What was asked for in version 2 and its real state. Section numbers are those of the request.
+What was asked for in versions 2 and 2.1 and its real state. Section numbers are those of the requests.
 
 **T** automated unit or server test · **E** automated browser test · **S** scripted players without graphics · **V** looked at in screenshots · **C** in the code, not checked separately
 
@@ -57,6 +57,19 @@ Nothing was checked on a physical phone. See [TEST_REPORT.md](TEST_REPORT.md).
 | 38 | Report with all listed figures, restart in under two seconds | Done | E V |
 | 39 | Newspaper card in 1080×1350, 1080×1080 and 1080×1920 | Done | E V |
 | 42 | Old saves and settings carried over, new service worker | Done | E |
+
+## Version 2.1
+
+| Part | Feature | State | Checked |
+|---|---|---|---|
+| A, B | Public list first, one snapshot for list and own rank, stale copies noticed and re-read | Done | T E V |
+| B | Names that stay, before and after the first run | Done | T E |
+| B | Unsent runs kept with a reason, retried, and listed | Done | T E V |
+| C | One objective, one arrow, one message at a time | Done | T E V |
+| C | Dialogs own the screen; crooked answers are held | Done | T E V |
+| C | Quiet screen, wallets and "কীভাবে খেলবেন" on the pause page, short report | Done | E V |
+| D | Fuzzed controls in every mode and map, camera check on all 12 maps | Done | T E |
+| E | Physical Android, iPhone and in-app browsers | **Not done.** No device was available. List in [REGRESSION_CHECKLIST.md](REGRESSION_CHECKLIST.md) | none |
 
 ## From version 1
 

@@ -18,11 +18,12 @@ export const FLAVOUR: Record<string, Partial<Record<'crime' | 'vehicleCrime' | '
 export class Director {
   intensity = 0;
   readonly f: Record<'crime' | 'vehicleCrime' | 'vip' | 'cams' | 'vlog' | 'crowd' | 'protest' | 'race' | 'pocket' | 'ambulance' | 'fast' | 'shop' | 'boss', number>;
-  private hailT = 0; private camT: number; private crimeT: number; private vipT: number; private spice: number; private recent = 0; private lastScore = 0; private opened = false; private dry = 0; private chaosT: number; private tripleT = 150;
+  private hailT = 0; private camT: number; private crimeT: number; private vipT: number; private spice: number; private recent = 0; private lastScore = 0; private opened = false; private dry = 0; private chaosT: number; private tripleT = 150; private gapT = 0;
   constructor(private s: Survival) {
     const { rng, mode } = s.w, F = FLAVOUR[s.w.def.id] ?? {}; const d = { crime: 1, vehicleCrime: 1, vip: 1, cams: 1, vlog: 1, crowd: 1, protest: 1, race: 1, pocket: 1, ambulance: 1, fast: 1, shop: 1, boss: 1 }; this.f = { ...d, ...F };
     if (mode === 'vip') this.f.vip *= 2.6; if (mode === 'highway') { this.f.vehicleCrime *= 2.4; this.f.fast *= 1.6; } if (mode === 'eid') this.f.crowd *= 1.2;
-    this.camT = rng.range(3.5, 7); this.crimeT = rng.range(14, 19); this.vipT = rng.range(24, 33); this.chaosT = rng.range(26, 36); this.spice = rng.range(6, 9.5);
+    // the first twenty seconds belong to the first car, the whistle and the first camera
+    this.camT = rng.range(3.5, 7); this.crimeT = rng.range(20, 25); this.vipT = rng.range(32, 42); this.chaosT = rng.range(28, 38); this.spice = rng.range(6, 9.5);
   }
   get stage() { const t = this.s.secs; return t < 15 ? 0 : t < 30 ? 1 : t < 60 ? 2 : t < 120 ? 3 : t < 180 ? 4 : 5; }
   /** Cameras that ought to be around. High heat brings many, but never more than the phone can animate. */
@@ -36,14 +37,17 @@ export class Director {
     const time = 1 - Math.exp(-t / 95), rich = clamp(this.recent / 260_000, 0, 1), sin = clamp((e.fakes + e.bribes * 0.7 + e.released * 1.6) / 26, 0, 1), rough = s.job < 30 || s.anger > 85 ? 0.12 : 0;
     this.intensity = clamp(time * 0.72 + rich * 0.16 + sin * 0.12 + (s.heat / 100) * 0.1 - rough, 0, 1);
     this.hail(dt); this.cameras(dt);
-    if (this.quiet) return;
-    if ((this.crimeT -= dt) <= 0) { const ok = s.crime.strike(); this.crimeT = ok ? rng.range(23, 36) * (1.2 - this.intensity * 0.5) / this.f.crime : 2.5; }
-    if ((this.vipT -= dt) <= 0) { const ok = s.vip.motorcade(rng.chance(0.3)); this.vipT = ok ? rng.range(38, 62) * (1.15 - this.intensity * 0.35) / this.f.vip : 5; }
-    if ((this.chaosT -= dt) <= 0) { const ok = s.chaos.any(); this.chaosT = ok ? rng.range(15, 25) * (1.15 - this.intensity * 0.35) : 3; }
-    if (this.intensity > 0.7 && (this.tripleT -= dt) <= 0) this.tripleT = s.chaos.start('triple') ? rng.range(90, 140) : 8;
+    this.gapT -= dt; this.crimeT -= dt; this.vipT -= dt; this.chaosT -= dt; if (this.quiet) return; // incidents fall due as before; they only wait for a free moment
+    if (this.crimeT <= 0 && this.free) { const ok = s.crime.strike(); if (ok) this.began(); this.crimeT = ok ? rng.range(23, 36) * (1.2 - this.intensity * 0.5) / this.f.crime : 2.5; }
+    if (this.vipT <= 0 && this.free) { const ok = s.vip.motorcade(rng.chance(0.3)); if (ok) this.began(); this.vipT = ok ? rng.range(38, 62) * (1.15 - this.intensity * 0.35) / this.f.vip : 5; }
+    if (this.chaosT <= 0 && this.free) { const ok = s.chaos.any(); if (ok) this.began(); this.chaosT = ok ? rng.range(15, 25) * (1.15 - this.intensity * 0.35) : 3; }
+    if (this.intensity > 0.7 && (this.tripleT -= dt) <= 0 && this.free) this.tripleT = s.chaos.start('triple') ? rng.range(90, 140) : 8;
   }
-  /** Moments when piling on another incident would be unreadable. */
-  get quiet() { const s = this.s; return !!s.prompt || !!s.act || (s.crowd.chasing && this.intensity < 0.8); }
+  /** Moments when piling on another incident would be unreadable: the player already has something that needs both thumbs. */
+  get quiet() { const s = this.s, w = s.w; return s.taken || s.crowd.chasing || w.chase.engaged || s.crime.pursuing || !!s.crime.held || !!s.chaos.brakeless || (w.missions.active && this.intensity < 0.75); }
+  /** One incident at a time, with room to understand it before the next: eight seconds early on, three when the street is wild. */
+  get free() { return !this.quiet && this.gapT <= 0; }
+  began() { this.gapT = 8 - this.intensity * 5; }
 
   // ---------------------------------------------------------------- something to do, always
   /** The first car is already standing there; the second one comes over by itself with money in its hand. */
@@ -63,7 +67,7 @@ export class Director {
   private hail(dt: number) {
     const s = this.s, w = s.w, { rng } = w, o = w.officer; this.hailT -= dt; this.spice -= dt;
     const waiting = w.traffic.list.filter((v) => v.on && !v.done && !v.role && (v.mode === 'stopped' || (v.mode === 'pull' && v.curb >= 0)) && Math.hypot(v.x - o.x, v.z - o.z) < 26).length;
-    if (this.hailT > 0 || o.mode !== 'foot' || waiting > (this.intensity > 0.5 ? 1 : 0) || w.chase.v || s.crime.pursuing || s.crime.held || s.crowd.chasing) return;
+    if (this.hailT > 0 || o.mode !== 'foot' || waiting > (this.intensity > 0.5 ? 1 : 0) || w.chase.v || s.crime.pursuing || s.crime.held || s.crowd.chasing || s.vip.near) return; // nobody is waved over while a convoy needs an answer
     const k = this.kerb(); if (!k) { this.hailT = 0.8; return; }
     let pick: Vehicle | null = null, bs = 1e9;
     const consider = (v: Vehicle, up: number) => { if (v.role || v.done || v.mode !== 'drive' || v.boss >= 0 || v.dir < 0 || v.yieldT > 0 || up < 7 + v.sp * v.sp / 7 || up > 52 || v.spec.l > 9) return; const x = up + (v.ev & v.off ? 0 : 6) + (v.type === 'rickshaw' || v.type === 'fruit' ? 22 : 0); if (x < bs) { bs = x; pick = v; } };

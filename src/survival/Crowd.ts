@@ -31,7 +31,7 @@ export class Crowd {
   step(dt: number) {
     const s = this.s, w = s.w, A = s.actors, o = w.officer, bike = o.mode === 'bike', st = this.stage, want = this.want(), k = s.director.intensity; this.shoutT -= dt;
     if (st === 1 && this.shoutT <= 0) { this.shoutT = 7; w.emit('say', { v: null, cat: 'grumble', who: 'public' }); }
-    const was = this.chasing; this.chasing = st >= 4 ? this.list.length > 0 : this.chasing && s.anger > 48 && this.list.length > 0;
+    const was = this.chasing; this.chasing = !was && s.modal ? false : st >= 4 ? this.list.length > 0 : this.chasing && s.anger > 48 && this.list.length > 0;
     if (this.chasing && !was) { w.emit('beat', { id: 'crowd' }); w.emit('toast', { key: 'crowdOn', tone: 'bad' }); this.far = 0; }
     if ((this.spawnT -= dt) <= 0 && this.list.length < want) { this.spawnT = 0.55; this.join(); }
     let close = 0, tight = 0, near = 1e9;

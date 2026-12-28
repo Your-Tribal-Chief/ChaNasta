@@ -1,4 +1,6 @@
 import type { OffenseId, Power } from '../../shared/rules';
+import { FOCUS } from './focusText';
+import { ONLINE } from './onlineText';
 import { S, TAGLINES } from './survivalText';
 import type { EventId } from '../systems/EventSystem';
 import type { VType } from './vehicles';
@@ -52,7 +54,7 @@ export const STREAK_TEXT: [number, string, string][] = [[25, 'থানায়
 
 const T: Record<string, [string, string]> = {
   title: ['চা-নাস্তা', 'Cha-Nasta'], tagline: ['মামলা যত, চা-নাস্তা তত!', 'More cases, more tea and snacks!'], start: ['ডিউটিতে নামেন, মামা!', 'Report for duty, mama!'],
-  mDuty: ['ডিউটি নির্বাচন', 'Choose duty'], mMap: ['ম্যাপ নির্বাচন', 'Choose map'], mBoard: ['দেশসেরা মামলাবাজ', 'Top case-givers'], mOfficer: ['আমার অফিসার', 'My officer'], mDaily: ['আজকের চ্যালেঞ্জ', "Today's challenge"], mHelp: ['কীভাবে খেলবেন', 'How to play'], mSettings: ['সেটিংস', 'Settings'],
+  mDuty: ['ডিউটি নির্বাচন', 'Choose duty'], mMap: ['ম্যাপ নির্বাচন', 'Choose map'], mBoard: ['বিশ্ব র‍্যাংকিং', 'Global ranking'], mOfficer: ['আমার অফিসার', 'My officer'], mDaily: ['আজকের চ্যালেঞ্জ', "Today's challenge"], mHelp: ['কীভাবে খেলবেন', 'How to play'], mSettings: ['সেটিংস', 'Settings'],
   day: ['দিনের শিফট', 'Day shift'], night: ['রাতের শিফট', 'Night shift'], random: ['যেটা পড়ে', 'Surprise me'], dayT: ['সকাল ১০টা – বিকাল ৬টা', '10 AM – 6 PM'], nightT: ['রাত ১০টা – ভোর ৬টা', '10 PM – 6 AM'], randomT: ['ভাগ্যের উপর ছাড়েন', 'Leave it to luck'],
   hMoney: ['জাতীয় জরিমানা', 'National fines'], hLeft: ['ডিউটি শেষ হতে বাকি', 'Duty time left'], hNow: ['বর্তমান সময়', 'Time now'], hStreak: ['মামলার ঝড়', 'Case storm'], hTea: ['চা-বিরতি', 'Tea break'], hRep: ['সুনাম', 'Reputation'], hSus: ['সন্দেহ', 'Suspicion'], hPress: ['সাংবাদিক', 'Press'], hRec: ['ক্যামেরা আপনার দিকে!', 'You are on camera!'], hChase: ['ধাওয়া', 'Chase'], hHold: ['পাশে থাকেন', 'Stay alongside'], hTea2: ['চা রেডি! চাপ দেন', 'Tea is ready! Tap'],
   bStop: ['থামান', 'Stop'], bWhistle: ['বাঁশি', 'Whistle'], bBike: ['বাইক', 'Bike'], bOff: ['নামেন', 'Get off'], bRun: ['দৌড়', 'Run'], bGo: ['টান', 'Gas'], bBrake: ['ব্রেক', 'Brake'], bSiren: ['সাইরেন', 'Siren'], bGate: ['গেট খোলেন', 'Open gate'], bCam: ['ক্যামেরা', 'Camera'],
@@ -80,8 +82,8 @@ const T: Record<string, [string, string]> = {
   tut0: ['বাম পাশের জয়স্টিক দিয়ে হাঁটেন', 'Walk with the left joystick'], tut0k: ['W A S D চেপে হাঁটেন, মাউস টেনে তাকান', 'Walk with W A S D, drag the mouse to look'], tut1: ['হলুদ তীর দেওয়া গাড়িকে “থামান” চাপ দেন', 'Press “Stop” on the vehicle under the yellow arrow'], tut1k: ['Space চেপে হলুদ তীরের গাড়ি থামান', 'Press Space to stop the vehicle under the yellow arrow'], tut2: ['থামা গাড়ির কাছে গিয়ে “কাগজ দেখান” চাপেন', 'Walk up to it and press “Show papers”'], tut2k: ['থামা গাড়ির কাছে গিয়ে E চাপেন', 'Walk up to it and press E'], tut3: ['দোষ পেলে “মামলা দিন”, না পেলে “ছেড়ে দিন”', 'If guilty “Issue case”, otherwise “Let go”'], tut3k: ['দোষ পেলে F, নির্দোষ হলে X', 'F if guilty, X if innocent'], tut4: ['“বাঁশি” বাজান। মোড়ে বাঁশি দিলে সিগন্যাল আপনার হাতে', 'Blow the whistle. At a junction it puts you in charge of the signal'], tut4k: ['Q চেপে বাঁশি বাজান। মোড়ে বাঁশি দিলে সিগন্যাল আপনার হাতে', 'Press Q to whistle. At a junction it puts you in charge of the signal'], tut5: ['বাইকের কাছে গিয়ে “বাইক” চাপেন, একটু চালান', 'Go to the bike, press “Bike” and ride a little'], tut5k: ['বাইকের কাছে গিয়ে R চাপেন, W দিয়ে চালান', 'Go to the bike, press R, ride with W'],
 };
 /** Look up UI text; {0} placeholders are filled from args. */
-Object.assign(T, S, {
-  tagline: TAGLINES[0], mBoard: ['দেশসেরা কামাইবাজ', 'Top earners'], mDuty: ['খেলার ধরন', 'Game modes'],
+Object.assign(T, S, ONLINE, FOCUS, {
+  tagline: TAGLINES[0], mBoard: ['বিশ্ব র‍্যাংকিং', 'Global ranking'], mDuty: ['খেলার ধরন', 'Game modes'],
   quitNote: ['ছেড়ে দিলে এই রান জমা হবে না।', 'An abandoned run is not submitted.'], tutAsk: ['প্রথম ডিউটি! দুই মিনিটে পুরনো নিয়মটা শিখে নেবেন?', 'First duty! Want a two-minute practice with the classic rules?'], lbNoRank: ['এখনো র‍্যাংক নাই। একটা রান খেলেন।', 'No rank yet. Play one run.'],
 } as Record<string, [string, string]>);
 export function t(k: string, ...a: (string | number)[]): string { const e = T[k]; if (!e) return k; return e[lang === 'bn' ? 0 : 1].replace(/\{(\d)\}/g, (_, i) => String(a[+i] ?? '')); }

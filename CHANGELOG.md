@@ -1,5 +1,38 @@
 # Changelog
 
+## 2.1 Stability and clarity, 28 December 2026
+
+No new game systems. Rankings that everybody can trust, and one thing at a time on the screen. The scoring rules did not change, so every 2.0 score stays valid and stays on the same boards.
+
+### Rankings and names
+
+- The board opens on Global, Survival, this week, and shows everybody's scores before it asks who you are
+- A list from before your run can no longer appear after it. Browsers were allowed to reuse the old copy for a minute
+- Your rank and the list now come from one reading, so "you are #1" next to "nobody has played" cannot happen
+- A name you choose stays. Finished runs no longer overwrite it, and it can be set before the first run
+- A forgotten second tab no longer turns your runs into local ones
+- A slow start no longer loses a short run, even if you press "again" at once
+- Runs that could not be sent are kept, retried at growing intervals, and listed with the reason under "জমার খাতা"
+- The report says what really happened: joining, sending, submitted, waiting, or saved on this device only, and why
+
+### Playing
+
+- One line says what is going on and what to do about it. One arrow points at it
+- One message at a time, the important ones first, stale ones not at all
+- A question, papers or a phone call takes the buttons away while it is open, for touch and keys alike
+- The red button does what it says: case, papers or let go. The brown one says bribe or fake case, never one while meaning the other
+- Breaking the law always takes a press and hold, also for VIPs and thieves
+- New trouble waits until your hands are free, and nobody's patience runs out behind a dialog
+- In portrait the officer and the stopped car are both in view beside the panel
+- Wallets and full meters moved to the pause page, with a way to "কীভাবে খেলবেন"
+- A quiet screen setting with fewer pop-ups
+- A shorter report. The figures are under "বিস্তারিত"
+
+### Fixed
+
+- Progress saved just before closing the page could be replaced by an older copy
+- On slow phones messages stayed on the screen too long
+
 ## 2.0 The Survival Update, 27 December 2026
 
 **The main game is now Endless Survival.** No clock. A run ends when a camera records a whole misdeed, the crowd surrounds you, or your job security runs out.

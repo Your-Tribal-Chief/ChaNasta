@@ -10,5 +10,7 @@ export default defineConfig({
     { command: 'node tests/helpers/upstash-shim.mjs', port: 6396, reuseExistingServer: false },
     { command: 'npx vite build --mode e2e --outDir dist-e2e && node scripts/serve.mjs', url: 'http://localhost:4300', env: { PORT: '4300', DIST: 'dist-e2e', KV_REST_API_URL: 'http://127.0.0.1:6396', KV_REST_API_TOKEN: 'test-token' }, reuseExistingServer: false, timeout: 60_000 },
     { command: 'npx vite build && node scripts/serve.mjs', url: 'http://localhost:4301', env: { PORT: '4301', DIST: 'dist' }, reuseExistingServer: false, timeout: 60_000 },
+    // the same shipped files, without any test hook, against the isolated Redis
+    { command: 'node scripts/serve.mjs', url: 'http://localhost:4302', env: { PORT: '4302', DIST: 'dist', KV_REST_API_URL: 'http://127.0.0.1:6396', KV_REST_API_TOKEN: 'test-token' }, reuseExistingServer: false, timeout: 60_000 },
   ],
 });

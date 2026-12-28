@@ -44,6 +44,7 @@ export class CaseSystem {
     });
     // stopped drivers do not wait forever
     for (const v of w.traffic.list) if (v.on && v.mode === 'stopped' && v.role !== 'blocker') {
+      if (w.sv?.modal && !v.done) { v.modeT -= dt; continue; } // nobody's patience runs out behind a dialog
       if (v.done) { v.away += dt; if (v.away > (w.sv ? 0.5 : 1.6)) w.traffic.release(v); continue; }
       if (v.crim >= 0) { if (v.modeT > 14 && !w.sv?.crime.held) { v.crim = -1; w.sv?.crime.vehicleGone(); w.traffic.release(v); v.done = true; } continue; }
       const far = this.edge(v) > 26;
@@ -76,7 +77,7 @@ export class CaseSystem {
       if (d > R) return;
       const c = (dx * Math.sin(w.aim) + dz * Math.cos(w.aim)) / (d || 1);
       if (c < 0.05 && d > 7) return;
-      const s = d + (1 - c) * 14 - (v.ev & v.off ? 9 : 0) - (v.boss >= 0 ? 12 : 0) - (v === this.target ? 4 : 0) - (v.mode === 'stopped' ? 6 : 0);
+      const s = d + (1 - c) * 14 - (v.ev & v.off ? 9 : 0) - (v.boss >= 0 ? 12 : 0) - (v === this.target ? (w.sv ? 9 : 4) : 0) - (v.mode === 'stopped' ? 6 : 0);
       if (s < bs) { bs = s; best = v; }
     });
     this.target = best;
@@ -88,7 +89,7 @@ export class CaseSystem {
     if (v.away === -2) return;
     if (w.sv) { w.sv.greet(v); if (v.under || v.role) return; }
     const p = (v.boss === 2 || v.role === 'vip' ? 1 : v.type === 'suv' ? 0.34 : v.type === 'sedan' || v.type === 'micro' ? 0.13 : 0.025) * w.phoneBias;
-    if (!this.phone && (w.sv ? !w.sv.prompt && w.sv.secs > 25 && w.sv.crowd.stage < 3 : w.stats.phones < 36) && v.caseN === 0 && w.rng.chance(p)) {
+    if (!this.phone && (w.sv ? !w.sv.modal && w.sv.secs > 25 && w.sv.crowd.stage < 3 && !w.chase.v && !w.missions.active && !w.sv.crime.pursuing : w.stats.phones < 36) && v.caseN === 0 && w.rng.chance(p)) {
       v.caseN = 1;
       this.phone = { v, t: 8 }; w.stats.phones++;
       if (!(v.off & HIDDEN) && v.spec.docs && w.rng.chance(0.5)) w.traffic.offend(v, w.rng.pick(['LICENSE', 'FITNESS', 'DOCMISMATCH'] as const), false);
@@ -164,7 +165,7 @@ export class CaseSystem {
   // ---------------------------------------------------------------- papers
   private docsDone(v: Vehicle) {
     const w = this.w;
-    if (!v.docsSeen && !this.phone && v.spec.docs && !v.under && (w.sv ? !w.sv.prompt && w.sv.secs > 25 && w.sv.crowd.stage < 3 : w.engine.bonuses[0] < 88) && w.rng.chance(w.sv ? 0.13 : 0.18)) {
+    if (!v.docsSeen && !this.phone && v.spec.docs && !v.under && (w.sv ? !w.sv.modal && w.sv.secs > 25 && w.sv.crowd.stage < 3 && !w.chase.v && !w.missions.active && !w.sv.crime.pursuing : w.engine.bonuses[0] < 88) && w.rng.chance(w.sv ? 0.13 : 0.18)) {
       this.docs = makeDocs(v, w.rng, w.today); w.emit('docs', { on: true }); w.emit('sound', { id: 'paper' });
       return;
     }

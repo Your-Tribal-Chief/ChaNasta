@@ -7,7 +7,7 @@ export const keyLabel = (c: string) => c.replace(/^Key|^Digit/, '').replace('Shi
 export class KeyboardControls {
   readonly held = new Set<Action>();
   used = false;
-  onPress: ((a: Action) => void) | null = null; onRelease: ((a: Action) => void) | null = null; onDigit: ((n: number) => void) | null = null;
+  onPress: ((a: Action) => void) | null = null; onRelease: ((a: Action) => void) | null = null; onDigit: ((n: number, down: boolean) => void) | null = null;
   /** when set, the next key goes to the remapping screen instead of the game */
   capture: ((code: string) => void) | null = null;
   constructor(private map: () => Record<Action, string>) {
@@ -15,13 +15,13 @@ export class KeyboardControls {
       if (this.capture) { e.preventDefault(); const f = this.capture; this.capture = null; f(e.code); return; }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.ctrlKey || e.metaKey || e.altKey) return;
       const a = this.action(e.code);
-      if (/^Digit[1-8]$/.test(e.code)) this.onDigit?.(+e.code[5]);
+      if (/^Digit[1-8]$/.test(e.code) && !e.repeat) this.onDigit?.(+e.code[5], true);
       if (!a) return;
       if (document.body.dataset.scene === 'duty' && e.code !== 'Escape') e.preventDefault();
       if (e.repeat) return;
       this.used = true; this.held.add(a); this.onPress?.(a);
     });
-    addEventListener('keyup', (e) => { const a = this.action(e.code); if (a) { this.held.delete(a); this.onRelease?.(a); } });
+    addEventListener('keyup', (e) => { if (/^Digit[1-8]$/.test(e.code)) this.onDigit?.(+e.code[5], false); const a = this.action(e.code); if (a) { this.held.delete(a); this.onRelease?.(a); } });
     addEventListener('blur', () => { for (const a of [...this.held]) this.onRelease?.(a); this.held.clear(); });
   }
   private action(code: string): Action | undefined { const m = this.map(); return ACTIONS.find((a) => m[a] === code) ?? ALIAS[code]; }

@@ -40,8 +40,8 @@ export class BossSystem {
       if (this.life < -40 && v.mode === 'drive') w.traffic.remove(v);
       return;
     }
-    if ((this.next -= dt) > 0 || w.missions.active || (!w.sv && w.tick / 60 > 450) || w.chase.v || (w.sv && w.sv.director.quiet)) return;
+    if ((this.next -= dt) > 0 || w.missions.active || (!w.sv && w.tick / 60 > 450) || w.chase.v || (w.sv && !w.sv.director.free)) return;
     if (!this.order.length) { this.order = BOSSES.map((_, i) => i); for (let i = 7; i > 0; i--) { const j = w.rng.int(0, i); [this.order[i], this.order[j]] = [this.order[j], this.order[i]]; } }
-    if ((!w.sv && w.engine.bosses >= 9) || !this.spawn(this.order.pop()!)) this.next = 15;
+    if ((!w.sv && w.engine.bosses >= 9) || !this.spawn(this.order.pop()!)) this.next = 15; else w.sv?.director.began();
   }
 }

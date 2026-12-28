@@ -86,7 +86,7 @@ export class Crime {
           else if (c.st === 'blend' && (d < 7 || c.t > 9)) { go('run'); A.walk(a, spec.pace, true); }
           if (c.st === 'run' && c.t > 5 && d > 9 && !w.chase.v && c.id !== 'extort' && w.rng.chance(0.09 * dt)) { const v = this.ride(a); if (v) { v.crim = crimeIndex(c.id); w.chase.begin(v); if (v.mode === ('flee' as string)) { this.vVictim = c.victim; c.victim = null; A.drop(a); this.list.splice(i, 1); w.emit('toast', { key: 'hopped', tone: 'warn' }); continue; } v.crim = -1; } }
           if (c.victim && c.t < 3) { c.victim.face = Math.atan2(a.x - c.victim.x, a.z - c.victim.z); }
-          const reach = bike ? 2.8 : 1.75, slow = bike ? Math.abs(w.bike.v) < 11 && w.bike.crash <= 0 : true; c.grip = d < reach && slow && !this.held ? c.grip + dt : Math.max(0, c.grip - dt); if (c.grip > (bike ? 0.28 : 0.12)) { this.hold(c); break; }
+          const reach = bike ? 2.8 : 1.75, slow = bike ? Math.abs(w.bike.v) < 11 && w.bike.crash <= 0 : true; c.grip = d < reach && slow && !this.held && !s.taken ? c.grip + dt : Math.max(0, c.grip - dt); if (c.grip > (bike ? 0.28 : 0.12)) { this.hold(c); break; }
           if (d > 62 || c.age > 34 || (c.age > 20 && d > 30)) { this.lose(c, i); continue; } break;
         }
         case 'held': a.pose = 'kneel'; A.halt(a, A.facing(a)); if (d > 9) { this.held = null; s.close(); go('run'); A.walk(a, spec.pace, true); w.emit('shout', { id: a.id, cat: 'crook' }); } break;

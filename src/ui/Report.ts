@@ -47,5 +47,5 @@ export function report(s: Summary, a: ReportActions) {
   h('footer', {}, a.next ? h('button.btn.red', { onclick: a.next }, icon('go', 24), t('nextShift')) : h('button.btn.red', { onclick: a.again }, icon('again', 24), t(s.dq ? 'instant' : 'again')), a.next ? h('button.btn.cream', { onclick: a.again }, t('again')) : null, h('button.btn', { onclick: share }, icon('share', 22), t('share')), h('button.btn.white', { onclick: save }, icon('down', 22), t('download')), h('button.btn.white', { onclick: copy }, icon('copy', 22), t('copy')), h('button.btn.cream', { onclick: a.board }, icon('trophy', 22), t('board')), h('button.btn.cream', { onclick: a.home }, icon('home', 22), t('home')))));
   clear(root()).append(box);
   const t0 = performance.now(), run = () => { const k = Math.min(1, (performance.now() - t0) / 1100); amount.textContent = `৳${num(group(s.score * (1 - (1 - k) ** 3)))}`; if (k < 1 && box.isConnected) requestAnimationFrame(run); }; run();
-  return { setRank: (x: string) => { rank.lastElementChild!.textContent = x; } };
+  return { setRank: (x: string) => { rank.lastElementChild!.textContent = x; }, alive: () => box.isConnected };
 }

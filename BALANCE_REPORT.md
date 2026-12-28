@@ -1,5 +1,25 @@
 # Balance report
 
+## Version 2.1, 28 December 2026
+
+The rules and amounts did not change. New trouble now waits until the player's hands are free, so there is less of it at once. The same 108 seeds in both versions, stopped at ten minutes, without errors:
+
+| | 2.0 | 2.1 |
+|---|---|---|
+| Honest, per minute | ৳54,600 | ৳61,700 |
+| Mixed risk | ৳61,400 | ৳55,200 |
+| Evasive | ৳47,000 | ৳56,000 |
+| Fake cases only | ৳76,000 | ৳83,500 |
+| Motorcycle only | ৳27,600 | ৳26,100 |
+| Danger within 30 s | 94% of runs | 92% |
+| Crimes a minute | 2.55 | 2.18 |
+| Convoys a minute | 0.85 | 0.75 |
+| Random events a minute | 1.67 | 0.93 |
+
+With twelve runs for each habit, differences of this size are partly chance. The shape stayed the same: fake cases pay fastest and end soonest, honest work lasts longest.
+
+The figures below are from version 2.0.
+
 Measured on 27 December 2026 with scripted players on the real simulation, without graphics. Nothing here was sent to a leaderboard. The players press the same buttons a person has and react after a short delay. They are not people, so read the numbers as comparisons.
 
 Reproduce: `npx tsx scripts/balance.ts 2 900 out.json`

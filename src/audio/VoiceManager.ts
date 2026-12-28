@@ -10,6 +10,8 @@ import type { AudioManager } from './AudioManager';
 export class VoiceManager {
   private voices: SpeechSynthesisVoice[] = []; private until = 0; private p = 9; private src: AudioBufferSourceNode | null = null; private buf = new Map<string, Promise<AudioBuffer | null>>(); private cool = new Map<string, number>(); private ticket = 0;
   /** what happened to the last line, for tests and the settings page */
+  /** lines less important than this stay unsaid; raising the bar also cuts off a joke that is already being told */
+  private bar = 9; get limit() { return this.bar; } set limit(n: number) { if (n === this.bar) return; this.bar = n; if (n <= 2 && this.until > performance.now() && this.p > n) this.stop(); }
   last: { id: string; how: 'clip' | 'device' | 'murmur' } | null = null; played = 0;
   constructor(private cfg: () => Settings, private audio: AudioManager) {
     try { const load = () => (this.voices = speechSynthesis.getVoices()); load(); speechSynthesis.addEventListener?.('voiceschanged', load); } catch { /* no speech engine */ }
@@ -26,7 +28,7 @@ export class VoiceManager {
 
   /** Returns false when the line was held back because something more important is being said. */
   speak(text: string, l: VoiceLine | null, o: { pitch?: number; p?: number; vol?: number } = {}): boolean {
-    const s = this.cfg(), now = performance.now(), p = o.p ?? l?.p ?? 5; if (s.mute || s.voice * s.master < 0.02) return false;
+    const s = this.cfg(), now = performance.now(), p = o.p ?? l?.p ?? 5; if (s.mute || s.voice * s.master < 0.02 || p > this.bar) return false;
     if (now < this.until && p >= this.p) return false; if (l && p > 1 && (this.cool.get(l.cat) ?? 0) > now) return false;
     this.stop(); const my = ++this.ticket; this.p = p; if (l) this.cool.set(l.cat, now + l.cool * 1000);
     if (l?.sec && this.audio.context) {

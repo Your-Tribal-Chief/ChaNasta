@@ -11,6 +11,8 @@ export class Vip {
   constructor(private s: Survival) {}
   private live(c: { v: Vehicle; g: number }) { return c.v.on && c.v.gen === c.g; }
 
+  /** close enough that the next thing the player hears will be about them */
+  get near() { const c = this.convoy, L = c?.cars[0]?.v, o = this.s.w.officer; return c?.st === 'coming' && !!L && Math.hypot(L.x - o.x, L.z - o.z) < 55; }
   motorcade(sham = false): boolean {
     const s = this.s, w = s.w, { rng } = w; if (this.convoy || w.missions.active) return false;
     const lead = s.director.lane({ type: 'suv', role: 'vip', per: 'aggressive', clean: true }, 55, 125); if (!lead) return false;
@@ -28,7 +30,9 @@ export class Vip {
     // they own the road: signals wait, everybody else squeezes over
     if (L.mode === 'drive') { if (!L.seg.conn && L.seg.len - L.s < 45) w.signals.hold(L.seg.to, L.seg.app, 1.5); w.traffic.yieldAround(L.x, L.z, 22, 1.5, L.h); }
     const d = Math.hypot(L.x - o.x, L.z - o.z), coming = (o.x - L.x) * Math.sin(L.h) + (o.z - L.z) * Math.cos(L.h) > -2;
-    if (c.st === 'coming' && d < 40 && coming && !s.prompt && !s.act) {
+    // busy with somebody else: the convoy is stuck in the same jam and crawls until the officer has a hand free
+    if (c.st === 'coming' && d < 40 && coming && !s.listening && c.t < 34) { for (const x of c.cars) x.v.cruise = 1.6; return; }
+    if (c.st === 'coming' && d < 40 && coming && s.listening) {
       // the lead car crawls through the junction crowd, which is the officer's moment to decide
       for (const x of c.cars) x.v.cruise = 4.2;
       if (s.ask({ id: 'vip', t: 8, x: L.x, z: L.z, info: c.clues, opts: [{ k: 'enforce', tone: 'red' }, { k: 'look', tone: 'tea' }, { k: 'sleep', tone: 'tea' }, { k: 'sham', tone: 'cream' }], pick: (i) => this.decide(c, i), lapse: () => { this.pass(c); s.rile(4); s.trust(-3); } })) { c.st = 'asked'; w.emit('say', { v: L, cat: 'vip' }); }

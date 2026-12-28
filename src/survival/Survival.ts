@@ -44,6 +44,12 @@ export class Survival {
   /** The act cameras are looking for right now, or 0. Overcharging counts exactly like an invented case. */
   get risky() { const c = this.w.cases; return this.act?.id ?? (c.act?.k === 'case' && (c.act.charges & ~c.act.v.off) !== 0 ? c.actId : 0); }
   get busy() { return !!this.act && this.act.k !== 'baton'; }
+  /** A dialog is open: a question, the papers or a phone call. Only one can be, and the street does not hold the time it takes against anybody. */
+  get modal() { return !!this.prompt || !!this.w.cases.docs || !!this.w.cases.phone; }
+  /** The player's hands are full. Nobody else may start a conversation now. */
+  get taken() { return this.modal || !!this.act || !!this.w.cases.act; }
+  /** Room for a stranger's question: hands free, nobody at the kerb, nothing being chased. */
+  get listening() { const w = this.w; return !this.taken && !this.deal && !w.cases.focus && !this.crowd.chasing && !this.crime.held && !this.crime.pursuing && !w.chase.engaged; }
 
   // ---------------------------------------------------------------- meters
   warm(d: number) { this.heat = clamp(this.heat + d * (this.w.live > 0 && d > 0 ? 1.4 : 1), 0, 100); if (d > 0) this.calm = 5; }
@@ -58,7 +64,7 @@ export class Survival {
   step(dt: number) {
     const w = this.w, e = this.engine;
     this.idle += dt; this.calm -= dt; this.quietT -= dt;
-    if (w.chase.engaged || this.crime.pursuing || this.crowd.chasing || this.act || w.cases.act) this.idle = Math.min(this.idle, 6);
+    if (w.chase.engaged || this.crime.pursuing || this.crowd.chasing || this.act || w.cases.act || this.modal) this.idle = Math.min(this.idle, 6);
     if (this.calm <= 0) this.heat = Math.max(0, this.heat - 0.42 * dt);
     if (!this.crowd.chasing) this.anger = Math.max(0, this.anger - 0.26 * dt);
     const k = this.director.intensity;

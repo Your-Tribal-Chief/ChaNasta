@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 export const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', ...headers } });
-export const fail = (status: number, error: string) => json({ error }, status);
+export const fail = (status: number, error: string, headers: Record<string, string> = {}) => json({ error }, status, headers);
 export const isSecure = (req: Request) => (req.headers.get('x-forwarded-proto') ?? new URL(req.url).protocol.replace(':', '')).startsWith('https');
 
 /** State-changing requests must come from our own page. */

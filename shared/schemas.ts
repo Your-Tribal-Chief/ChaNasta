@@ -7,9 +7,11 @@ export type Period = (typeof PERIODS)[number];
 export interface StartBody { name: string; mode: Mode; map: MapId; shift: Shift; /** highest rule book the client knows; absent means an old tab */ client: number }
 export interface StartReply { rules: number; runId: string; seed: number; map: MapId; shift: Shift; name: string; expiresIn: number }
 export interface ScoreBody { runId: string; score: number; ledger: LedgerEvent[]; version: number; /** survival only */ ticks: number; outcome: Outcome | null }
-export interface ScoreReply { ok: true; score: number; rank: { day: number | null; week: number | null; all: number | null }; best: number; duplicate: boolean }
+/** `scope` names the exact day and week the ranks belong to, `name` is what the server really shows for this player. */
+export interface ScoreReply { ok: true; runId: string; score: number; rank: Record<Period, number | null>; best: number; duplicate: boolean; name: string; scope: Record<Period, string> }
+export interface BoardReply { rows: BoardRow[]; total: number; scope: string; at: number }
 export interface BoardRow { rank: number; name: string; score: number }
-export interface MeReply { name: string | null; ranks: Record<Period, { rank: number; score: number } | null> }
+export interface MeReply { name: string | null; ranks: Record<Period, { rank: number; score: number } | null>; /** false when the browser sent no player cookie */ known: boolean; /** only when a period was asked for */ board?: BoardReply | null }
 
 const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null => (typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : null);
 export const asMode = (v: unknown) => oneOf(MODES, v);
